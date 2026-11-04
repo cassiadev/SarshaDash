@@ -76,4 +76,4 @@ Jazz Jackrabbit 2(JJ2)의 장르와 게임 방식을 오마주한 오리지널 2
   - 대시 최고 속도(9)가 기본 최고 속도(4)의 2배가 넘는다(`Player.h`).
   - 물리 엔진 없이 움직임을 직접 계산한다(`ActorBase::TryStandardMovement`).
 - Unity Essentials: https://learn.unity.com/pathway/unity-essentials?version=6
-- Unity 공식 Claude Code 플러그인(`unity` 0.1.2-beta)이 설치되어 있다(2026-11-04 확인). 2.5D로 바꾸면서 픽셀 아트 관련 스킬(`2d-pixel-perfect`, `sprite-editor`, `tilemap-palette-create`)은 1단계에서 쓰지 않게 됐다. 지금 맞닿는 스킬은 `unity-package-management`(패키지 확인)이고, 후처리 효과를 넣는 단계에서는 `urp-postprocessing`이 맞닿는다. Unity CLI(`unity-cli`)는 아직 실험 단계라 도입을 보류했다(사용자 결정).
+- Unity 공식 Claude Code 플러그인(`unity` 0.1.2-beta)이 설치되어 있다(2026-11-04 확인). 2.5D로 바꾸면서 픽셀 아트 관련 스킬(`2d-pixel-perfect`, `sprite-editor`, `tilemap-palette-create`)은 1단계에서 쓰지 않게 됐다. 지금 맞닿는 스킬은 `unity-package-management`(패키지 확인)이고, 후처리 효과를 넣는 단계에서는 `urp-postprocessing`이 맞닿는다. Unity CLI(`unity`, 1.0.0-beta.13)는 2026-11-04에 도입했다(사용자 결정, 처음에는 실험 단계라 보류했었다). 프로젝트에 `com.unity.pipeline`(0.10.0-exp.1)을 넣어 열린 에디터에 `unity status`·`unity command`로 붙는다(Play, 씬 확인, 스크린샷). 열린 에디터에서 테스트를 돌리는 방법은 아직 찾지 않아서, 테스트는 지금처럼 에디터를 닫고 `tools/unity.sh`로 돌린다.
