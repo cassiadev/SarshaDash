@@ -393,6 +393,10 @@ public void JumpPressedAndReleasedBeforeConsume_IsPressedButNotHeld()
 | `Stick_CountsAsPressedFromHalfTilt` | `Set(gamepad.leftStick, ...)`로 (0.3, 0), (0.7, 0), (-0.7, 0), (0, -0.7) | MoveX 0, 1, -1, 그리고 DownPressed |
 | `GamepadButtons_MapToJumpFireDash` | buttonSouth, buttonWest, rightShoulder, 십자키 왼쪽 | JumpPressed, FireHeld, DashHeld, MoveX -1 |
 | `DownPress_IsReportedOnce` | ↓를 누른 채 두 번 꺼낸다 | 첫 번째만 DownPressed |
+| `ArrowLayout_MovesAndFires` | ←, →, X를 하나씩 | MoveX -1과 1, FireHeld |
+| `ButtonsPressedWhileDisabled_AreHeldButNotPressedAfterEnable` | 끈 채 Z·X·Shift·↓를 누르고 켠다 | 세 Held는 true, JumpPressed·DownPressed는 false |
+| `ButtonsHeldThroughReenable_StayHeldWithoutNewPress` | Z·X·Shift를 누른 채 껐다 켠다 | 세 Held는 true, JumpPressed는 false |
+| `MissingControls_LogsErrorAndDisables` | Controls 없이 켠다 | 에러 로그, 꺼짐, 빈 입력 |
 
 스틱 값 0.3·0.7은 기준 0.5에서 일부러 멀리 잡았다. 게임패드 스틱에는 기본 데드존 보정이 붙어서 0.5 근처 값은 보정 뒤 조금 달라진다.
 
@@ -403,8 +407,8 @@ Run: `tools/unity.sh test PlayMode` → Expected: 컴파일 실패(`PlayerInputR
 - [ ] **Step 3: 입력 파일과 코드를 만든다**
 
 - `OnEnable`: `Player` 맵에서 액션 다섯 개를 찾고, `Jump`·`Down`의 `performed`에 눌림을 기록하는 함수를 연결한 뒤 맵을 켠다. `_controls`가 비어 있으면 에러 로그를 남기고 `enabled = false`.
-- `OnDisable`: 연결을 풀고 맵을 끈다.
-- `ConsumeIntent`: `JumpHeld`·`FireHeld`·`DashHeld`는 `IsPressed()`. `MoveX`는 `Move` 값이 `_stickThreshold`(0.5) 이상이면 1, -0.5 이하면 -1, 그 사이면 0.
+- `OnDisable`: 연결을 풀고 맵을 끈다. 모아 둔 눌림도 지운다.
+- `ConsumeIntent`: `JumpHeld`·`FireHeld`·`DashHeld`는 연결된 컨트롤의 현재 상태(`InputControl.IsPressed()`)를 직접 읽는다. 버튼 액션은 초기 상태 확인을 하지 않아, 켜기 전부터 누르고 있던 버튼을 모르기 때문이다. `MoveX`는 `Move` 값이 Input System 기본 누름 기준(`InputSystem.settings.defaultButtonPressPoint`, 0.5) 이상이면 1, -0.5 이하면 -1, 그 사이면 0. `Down`은 버튼 액션이라 같은 기준을 저절로 쓴다.
 
 - [ ] **Step 4: 테스트를 돌려 통과를 확인한다**
 
