@@ -134,6 +134,17 @@ namespace Game.Tests.PlayMode
             Assert.That(mover.Position.x, Is.EqualTo(19.2f).Within(Tolerance));
         }
 
+        [UnityTest] // 설계 8장 4(땅 붙이기): 땅 확인 범위 밖으로 살짝 뜬 몸도 땅에 붙어야 하는 스텝이면 내려 붙인다
+        public IEnumerator SlightlyAboveGround_StickToGround_SnapsDown()
+        {
+            TestWorld.CreateBox(new Rect(-10, -1, 20, 1));
+            var mover = TestWorld.CreateMover(new Vector2(0, 0.8f));
+            var result = mover.Move(Vector2.zero, stickToGround: true);
+            yield return new WaitForFixedUpdate();
+            Assert.That(result.IsGrounded, Is.True);
+            Assert.That(mover.Position.y, Is.EqualTo(0.75f).Within(Tolerance));
+        }
+
         [UnityTest] // Review Focus 4
         public IEnumerator FallingWhilePressingIntoWall_SlidesDown()
         {

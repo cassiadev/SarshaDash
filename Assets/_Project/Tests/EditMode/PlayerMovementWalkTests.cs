@@ -153,6 +153,15 @@ namespace Game.Tests.EditMode
             Assert.Fail("100스텝 안에 착지하지 않았다");
         }
 
+        [Test] // 설계 7.9: 맵 밖으로 떨어져 시작 지점으로 돌아갈 때
+        public void ResetToAirborne_StopsAndBecomesAirborne()
+        {
+            FakeBody.Step(_movement, _body, RightDash, steps: 30);
+            _movement.ResetToAirborne();
+            Assert.That(_movement.State, Is.EqualTo(MovementState.Airborne));
+            Assert.That(_movement.Velocity, Is.EqualTo(Vector2.zero));
+        }
+
         // 두뇌는 공중 상태로 시작하므로, 빈 입력으로 한 스텝 떨어뜨려 땅에 세운다
         (PlayerMovement, FakeBody) CreateGroundedMovement(FakeBody body)
         {

@@ -30,6 +30,13 @@ namespace Game
             return (previous + Velocity) * 0.5f * dt;
         }
 
+        // 맵 밖으로 떨어져 시작 지점으로 돌아갈 때 쓴다(설계 7.9). 점프·내려찍기 타이머가 생기면(Task 7·11) 여기서 함께 비운다
+        public void ResetToAirborne()
+        {
+            Velocity = Vector2.zero;
+            State = MovementState.Airborne;
+        }
+
         public void ApplyMoveResult(MoveResult result)
         {
             var velocity = Velocity;

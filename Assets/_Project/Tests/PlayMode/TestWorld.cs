@@ -7,7 +7,7 @@ namespace Game.Tests.PlayMode
     // 몸 테스트용 지형과 몸을 코드로 만들고, 테스트가 끝나면 모두 지운다
     public static class TestWorld
     {
-        static readonly List<GameObject> Created = new();
+        static readonly List<Object> Created = new();
 
         public static GameObject CreateBox(Rect rect)
         {
@@ -19,38 +19,52 @@ namespace Game.Tests.PlayMode
         }
 
         // 상자 조각들을 Ground의 CompositeCollider2D로 합친다(설계 5.5). 조각 사이 이음새를 없애기 위해서다
-        public static CompositeCollider2D CreateBlocks(params Rect[] blocks)
-        {
-            var ground = Track(new GameObject("Ground") { layer = LayerMask.NameToLayer("Ground") });
-            ground.AddComponent<Rigidbody2D>().bodyType = RigidbodyType2D.Static;
-            var composite = ground.AddComponent<CompositeCollider2D>();
-            composite.geometryType = CompositeCollider2D.GeometryType.Polygons;
-            foreach (var rect in blocks)
-            {
-                var block = new GameObject("Block") { layer = ground.layer };
-                block.transform.SetParent(ground.transform, false);
-                block.transform.localPosition = rect.center;
-                var collider = block.AddComponent<BoxCollider2D>();
-                collider.size = rect.size;
-                collider.compositeOperation = Collider2D.CompositeOperation.Merge;
-            }
-            composite.GenerateGeometry();
-            Physics2D.SyncTransforms();
-            return composite;
-        }
+        public static CompositeCollider2D CreateBlocks(params Rect[] blocks) =>
+            CreateComposite("Ground", LayerMask.NameToLayer("Ground"), blocks);
 
-        // 비활성 상태에서 설정한 뒤 켠다. Awake의 연결 검사가 설정보다 먼저 돌지 않게 하기 위해서다
         public static KinematicMover CreateMover(Vector2 center)
         {
-            var body = Track(new GameObject("Mover") { layer = LayerMask.NameToLayer("Player") });
+            var body = CreateInactiveBody("Mover", center);
+            body.SetActive(true);
+            Physics2D.SyncTransforms();
+            return body.GetComponent<KinematicMover>();
+        }
+
+        public static LevelBounds CreateLevelBounds(CompositeCollider2D ground)
+        {
+            var holder = Track(new GameObject("LevelBounds"));
+            holder.SetActive(false);
+            var bounds = holder.AddComponent<LevelBounds>();
+            bounds.Configure(ground);
+            holder.SetActive(true);
+            return bounds;
+        }
+
+        // bounds가 없으면 Default 레이어(몸의 검사 대상이 아님)에 넓은 지형을 두고 경계로만 쓴다.
+        // spawn이 없으면 center를 쓴다. MovementSettings는 시작 값이다
+        public static PlayerController CreatePlayer(Vector2 center, FakeIntentSource input, LevelBounds bounds = null, Vector2? spawn = null)
+        {
+            bounds ??= CreateLevelBounds(CreateComposite("WideBounds", LayerMask.NameToLayer("Default"), new Rect(-100, -50, 200, 100)));
+            var spawnPoint = Track(new GameObject("Spawn")).transform;
+            spawnPoint.position = spawn ?? center;
+            var body = CreateInactiveBody("Player", center);
+            var controller = body.AddComponent<PlayerController>();
+            controller.Configure(Track(ScriptableObject.CreateInstance<MovementSettings>()), bounds, spawnPoint);
+            controller.SetIntentSource(input);
+            body.SetActive(true);
+            Physics2D.SyncTransforms();
+            return controller;
+        }
+
+        // 비활성 상태로 만든다. 설정을 마친 뒤 켜야 Awake의 연결 검사가 설정보다 먼저 돌지 않는다
+        public static GameObject CreateInactiveBody(string name, Vector2 center)
+        {
+            var body = Track(new GameObject(name) { layer = LayerMask.NameToLayer("Player") });
             body.SetActive(false);
             body.transform.position = center;
             body.AddComponent<BoxCollider2D>().size = new Vector2(0.75f, 1.5f);
-            var mover = body.AddComponent<KinematicMover>();
-            mover.Configure(LayerMask.GetMask("Ground"), 45f);
-            body.SetActive(true);
-            Physics2D.SyncTransforms();
-            return mover;
+            body.AddComponent<KinematicMover>().Configure(LayerMask.GetMask("Ground"), 45f);
+            return body;
         }
 
         public static IEnumerator WaitFixedSteps(int count)
@@ -74,7 +88,27 @@ namespace Game.Tests.PlayMode
             Created.Clear();
         }
 
-        static GameObject Track(GameObject created)
+        static CompositeCollider2D CreateComposite(string name, int layer, params Rect[] blocks)
+        {
+            var ground = Track(new GameObject(name) { layer = layer });
+            ground.AddComponent<Rigidbody2D>().bodyType = RigidbodyType2D.Static;
+            var composite = ground.AddComponent<CompositeCollider2D>();
+            composite.geometryType = CompositeCollider2D.GeometryType.Polygons;
+            foreach (var rect in blocks)
+            {
+                var block = new GameObject("Block") { layer = layer };
+                block.transform.SetParent(ground.transform, false);
+                block.transform.localPosition = rect.center;
+                var collider = block.AddComponent<BoxCollider2D>();
+                collider.size = rect.size;
+                collider.compositeOperation = Collider2D.CompositeOperation.Merge;
+            }
+            composite.GenerateGeometry();
+            Physics2D.SyncTransforms();
+            return composite;
+        }
+
+        static T Track<T>(T created) where T : Object
         {
             Created.Add(created);
             return created;

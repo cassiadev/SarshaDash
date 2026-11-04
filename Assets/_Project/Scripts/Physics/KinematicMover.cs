@@ -16,6 +16,8 @@ namespace Game
         // 2D 물리의 겹침 검사는 Default Contact Offset(0.01)의 두 배인 0.02 안쪽을 겹친 것으로 보므로,
         // 이보다 작으면 바닥에 서 있기만 해도 끼었다고 판정된다(2026-11-04 측정)
         [SerializeField] float _skinWidth = 0.03f;
+        // 땅 붙이기 때 경사를 내려갈 거리에 더해 아래로 더 살펴보는 여유(설계 8장 4)
+        [SerializeField] float _groundSnapPadding = 1f / 16f;
 
         Rigidbody2D _rigidbody;
         BoxCollider2D _collider;
@@ -59,6 +61,10 @@ namespace Game
             PushOutOfGround();
             MoveHorizontally(delta.x, ref result);
             MoveVertically(delta.y, ref result);
+            if (stickToGround)
+            {
+                StickToGround(delta.x);
+            }
             CheckGround(ref result);
             _rigidbody.MovePosition(Position);
             return result;
@@ -120,6 +126,19 @@ namespace Game
             if (dy != 0f && Sweep(new Vector2(0f, Mathf.Sign(dy)), Mathf.Abs(dy)) && dy > 0f)
             {
                 result.HitCeiling = true;
+            }
+        }
+
+        // 설계 8장 4: 땅에 붙어 있어야 하는 스텝이면 아래(경사를 내려갈 만큼 + 여유)를 살펴, 걸을 수 있는 면 위로 내려간다.
+        // 땅 확인(5)은 0.04칸 가까이 떠 있어도 땅으로 쳐서, 이게 없으면 천천히 내려앉은 몸이 그만큼 뜬 채로 선다.
+        // 이미 바닥에 닿아 있으면 0만큼 내려가므로 땅인지 따로 거르지 않는다
+        void StickToGround(float dx)
+        {
+            var reach = Mathf.Abs(dx) * Mathf.Tan(MaxSlopeAngle * Mathf.Deg2Rad) + _groundSnapPadding;
+            var hit = Physics2D.BoxCast(BoxCenter, CastSize, 0f, Vector2.down, reach + _skinWidth, _groundMask);
+            if (hit && IsWalkable(hit.normal))
+            {
+                Position += Vector2.down * Mathf.Max(0f, hit.distance - _skinWidth);
             }
         }
 

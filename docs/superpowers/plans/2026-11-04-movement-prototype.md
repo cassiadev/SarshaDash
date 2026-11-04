@@ -210,7 +210,7 @@ git commit -m "chore: add game layers, test assemblies and batch test script"
 
 ### Task 2: 몸 — 평지·벽·천장·끼임·순간이동
 
-설계 8장의 1(끼임 풀기), 2(가로 이동 중 벽), 3(세로 이동 중 착지와 천장), 5(땅 확인)를 만든다. 경사(2의 경사 부분, 3의 미끄러짐, 4의 땅 붙이기)는 Task 8에서 더한다. `stickToGround` 매개변수는 Task 8부터 쓴다.
+설계 8장의 1(끼임 풀기), 2(가로 이동 중 벽), 3(세로 이동 중 착지와 천장), 5(땅 확인)를 만든다. 경사(2의 경사 부분, 3의 미끄러짐)는 Task 8에서, 4의 땅 붙이기는 Task 5에서 더한다. `stickToGround` 매개변수는 Task 5부터 쓴다.
 
 **Files:**
 - Create: `Assets/_Project/Scripts/Game.asmdef`, `Assets/_Project/Scripts/Physics/MoveResult.cs`, `Assets/_Project/Scripts/Physics/KinematicMover.cs`
@@ -550,6 +550,7 @@ git commit -m "feat: add movement brain for walking, dashing and falling"
 - Create: `Assets/_Project/Scripts/Player/PlayerController.cs`, `Assets/_Project/Scripts/Level/LevelBounds.cs`
 - Create: `Assets/_Project/Tests/PlayMode/FakeIntentSource.cs`, `LevelBoundsTests.cs`, `PlayerControllerTests.cs`
 - Modify: `Assets/_Project/Scripts/Player/PlayerMovement.cs`(`ResetToAirborne`), `Assets/_Project/Tests/PlayMode/TestWorld.cs`(`CreateLevelBounds`, `CreatePlayer`), `Assets/_Project/Tests/EditMode/PlayerMovementWalkTests.cs`
+- Modify: `Assets/_Project/Scripts/Physics/KinematicMover.cs`(땅 붙이기, Task 8에서 당겨 옴), `Assets/_Project/Tests/PlayMode/KinematicMoverTests.cs`
 
 **Interfaces:**
 - Consumes: `KinematicMover`(Task 2), `IPlayerIntentSource`·`PlayerInputReader`(Task 3), `PlayerMovement`·`MovementSettings`(Task 4)
@@ -611,6 +612,8 @@ public void WorldRect_MatchesGroundBlocks()
 | `FallingBelowMap_RespawnsAtSpawnPoint`(설계 몸 테스트 12) | 블록 `Rect(0, 0, 10, 1)`, 시작 지점 (3, 1.8), 플레이어를 맵 오른쪽 바깥 허공 (15, 3)에 두고 100스텝 | 시작 지점 바닥 위 (3, 1.75)에 서 있다(오차 0.02) |
 | `MissingSettings_LogsErrorAndDisables`(설계 6.5) | `LogAssert.Expect(LogType.Error, new Regex("MovementSettings"))`, `Configure(null, ...)`로 직접 만든다 | `controller.enabled == false` |
 | `ResetToAirborne_StopsAndBecomesAirborne`(EditMode) | 24로 대시하는 중에 `ResetToAirborne()` | State = Airborne, Velocity = (0, 0) |
+| `MissingGround_LogsErrorAndDisables`(설계 6.5) | `CreateLevelBounds(null)` | 에러 로그, `enabled == false` |
+| `SlightlyAboveGround_StickToGround_SnapsDown`(설계 8장 4) | 바닥에서 0.05 뜬 몸으로 `Move(Vector2.zero, stickToGround: true)` | `IsGrounded`, y = 0.75(0.02) |
 
 - [ ] **Step 2: 테스트를 돌려 실패를 확인한다**
 
@@ -622,6 +625,7 @@ Run: `tools/unity.sh test EditMode && tools/unity.sh test PlayMode` → Expected
 - `PlayerController.Awake`: 연결(settings, levelBounds, spawnPoint, 입력)을 확인한다. 빠진 것이 있으면 그 이름을 넣어 에러 로그를 남기고 `enabled = false`. 다 있으면 `PlayerMovement`를 만든다.
 - `FixedUpdate`: `mover.MaxSlopeAngle = settings.maxSlopeAngle` → 설계 6.4의 1~4번 → 7번: 발 높이(`mover.Position.y` - 상자 높이의 절반)가 `WorldRect.yMin - _respawnDepth`(5)보다 낮으면 `mover.Teleport(spawnPoint.position)`과 `movement.ResetToAirborne()`.
 - 자식 `Visual`이 있으면 바라보는 방향에 맞춰 y축 회전을 0°(오른쪽)·180°(왼쪽)로 맞춘다(설계 5.6). 없으면 건너뛴다(테스트용 플레이어에는 모델이 없다).
+- 땅 붙이기(설계 8장 4, Task 8에서 당겨 옴): `KinematicMover.Move`에서 `stickToGround`이면 아래로 |delta.x| × tan(`MaxSlopeAngle`) + `_groundSnapPadding`(1/16)만큼 검사해, 걸을 수 있는 면 위로 내려간다. 땅 확인(5)은 0.04칸 가까이 떠 있어도 땅으로 쳐서, 이게 없으면 시작 지점에서 천천히 내려앉은 몸이 뜬 채로 선다(`FallingBelowMap`이 찾았다). 이미 바닥에 닿아 있으면 0만큼 내려가므로 "아직 땅이 아니면" 조건은 따로 검사하지 않는다.
 
 - [ ] **Step 4: 테스트를 돌려 통과를 확인한다**
 
@@ -875,7 +879,7 @@ git commit -m "feat: add jumping with jump cut, coyote time and jump buffer"
 
 ### Task 8: 경사로
 
-설계 7.4와 8장의 경사 부분(2의 경사 따라가기, 3의 미끄러짐, 4의 땅 붙이기)을 더한다.
+설계 7.4와 8장의 경사 부분(2의 경사 따라가기, 3의 미끄러짐)을 더한다. 4의 땅 붙이기는 Task 5에서 먼저 만들었고, 여기서는 내리막에서 그대로 쓴다.
 
 **Files:**
 - Modify: `Assets/_Project/Scripts/Physics/KinematicMover.cs`, `Assets/_Project/Tests/PlayMode/TestWorld.cs`(`CreateTerrain`)
@@ -928,7 +932,7 @@ Run: `tools/unity.sh test PlayMode` → Expected: 경사 테스트들 FAIL(아�
 - 가로(설계 8장 2): `stickToGround`이고 직전에 땅에 있었고 바닥이 기울어 있으면, 바닥 법선 n에 수직인 진행 방향 (n.y, -n.x) × 부호(delta.x)로 |delta.x| ÷ cos(경사각)만큼 검사하고 이동한다. `stickToGround`가 아니면(점프하는 스텝 포함) 그냥 가로로 움직인다. 부딪힌 면이 걸을 수 있는 면이면 남은 가로 거리를 새 면을 따라 다시 이동한다(`MaxSlopeMoves` `const` 3번).
 - 순서(설계 8장): 올라가는 이동(delta.y > 0)은 세로를 가로보다 먼저 한다. 오르막에서 뛸 때 가로 이동이 붙어 있던 경사면에 바로 부딪혀 경사를 따라 올라가 버리지 않게 하기 위해서다. 시작 값으로 45° 오르막을 대시하다 뛰면 첫 스텝 뒤 경사면까지 여유가 0.04칸뿐이다. Task 13에서 점프를 약하게 다듬어 첫 스텝 상승량(지금 0.51칸)이 대시 한 스텝 거리(0.48칸)보다 작아지면, 그 스텝만 경사에 닿아 조금 더 높이 뛴다.
 - 세로(설계 8장 3): 내려가다 가파른 면에 닿으면 남은 이동량에서 법선 성분을 빼서(면에 투영) 그 방향으로 한 번 더 검사하고 이동한다.
-- 땅 붙이기(설계 8장 4): `stickToGround`이고 아직 땅이 아니면 아래로 |delta.x| × tan(`MaxSlopeAngle`) + `_groundSnapPadding`(1/16)만큼 검사해서, 걸을 수 있는 면이면 그 위로 내려간다.
+- 땅 붙이기(설계 8장 4)는 Task 5에서 만들었다(`StickToGround`). 내리막 테스트가 이것만으로 통과하는지, 경사를 따라가는 가로 이동과 함께 써도 덜컹거리지 않는지 확인한다.
 
 - [ ] **Step 4: 테스트를 돌려 통과를 확인한다**
 
