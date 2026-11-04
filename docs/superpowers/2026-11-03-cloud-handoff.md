@@ -38,7 +38,8 @@ Jazz Jackrabbit 2(JJ2)의 장르와 게임 방식을 오마주한 오리지널 2
 - [x] 프로젝트 세팅(Task 1, 2026-11-04): git, `.gitignore`, 테스트 어셈블리, 레이어, `tools/unity.sh`와 그 회귀 검사. 기준 커밋은 `main`, 이후 작업은 `feature/movement-prototype` 브랜치
 - [x] 몸(Task 2, 2026-11-04): `KinematicMover`로 평평한 바닥·벽·천장 충돌. 경사는 Task 8에서 더한다
 - [x] 입력(Task 3, 2026-11-04): `GameControls` 키 배치(방향키·WASD·게임패드를 함께 쓴다)와 `PlayerInputReader`
-- [ ] **구현(구현 계획의 Task 4부터)** ← 지금 여기
+- [x] 두뇌의 걷기·대시·떨어지기(Task 4, 2026-11-04): `PlayerMovement`와 `MovementSettings`. 점프는 Task 7에서 더한다
+- [ ] **구현(구현 계획의 Task 5부터)** ← 지금 여기
 
 ## 다음 할 일
 

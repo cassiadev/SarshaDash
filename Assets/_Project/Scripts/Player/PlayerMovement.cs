@@ -1,0 +1,90 @@
+using UnityEngine;
+
+namespace Game
+{
+    // 두뇌: 입력과 부딪힘 결과로 상태와 속도를 정하고, 이번 스텝의 이동량을 돌려준다(설계 6.3·7장).
+    // Unity 물리를 모르는 일반 C# 클래스라 화면 없이 EditMode에서 테스트한다
+    public class PlayerMovement
+    {
+        readonly MovementSettings _settings;
+
+        public PlayerMovement(MovementSettings settings) => _settings = settings;
+
+        public MovementState State { get; private set; } = MovementState.Airborne;
+        public Vector2 Velocity { get; private set; }
+        public int Facing { get; private set; } = 1;
+        // 내려찍기(Task 11)가 생기기 전까지는 늘 쏠 수 있다
+        public bool CanShoot => true;
+        public bool WantsGroundStick => State == MovementState.Grounded;
+
+        public Vector2 CalculateStep(PlayerIntent intent, float dt)
+        {
+            if (intent.MoveX != 0)
+            {
+                Facing = intent.MoveX;
+            }
+            var previous = Velocity;
+            var grounded = State == MovementState.Grounded;
+            Velocity = new Vector2(CalculateHorizontalSpeed(intent, grounded, dt), CalculateVerticalSpeed(grounded, dt));
+            // 스텝 처음과 끝 속도의 평균만큼 움직인다. 등가속도 공식 v·dt + ½·a·dt²와 같다(설계 7.3)
+            return (previous + Velocity) * 0.5f * dt;
+        }
+
+        public void ApplyMoveResult(MoveResult result)
+        {
+            var velocity = Velocity;
+            if ((result.HitWallRight && velocity.x > 0f) || (result.HitWallLeft && velocity.x < 0f))
+            {
+                velocity.x = 0f;
+            }
+            if (State == MovementState.Airborne && result.IsGrounded && velocity.y <= 0f)
+            {
+                State = MovementState.Grounded;
+                velocity.y = 0f;
+            }
+            else if (State == MovementState.Grounded && !result.IsGrounded)
+            {
+                State = MovementState.Airborne;
+            }
+            Velocity = velocity;
+        }
+
+        // 설계 7.2
+        float CalculateHorizontalSpeed(PlayerIntent intent, bool grounded, float dt)
+        {
+            var vx = Velocity.x;
+            var deceleration = _settings.Deceleration;
+            if (intent.MoveX == 0)
+            {
+                var drag = grounded ? 1f : _settings.airDrag;
+                return Mathf.MoveTowards(vx, 0f, deceleration * drag * dt);
+            }
+            var control = grounded ? 1f : _settings.airControl;
+            if (vx * intent.MoveX < 0f)
+            {
+                // 반대 방향은 빨리 줄이되 이번 스텝은 0에서 멈추고, 다음 스텝부터 반대쪽으로 빨라진다
+                return Mathf.MoveTowards(vx, 0f, deceleration * _settings.turnMultiplier * control * dt);
+            }
+            var maxSpeed = intent.DashHeld ? _settings.dashMaxSpeed : _settings.walkMaxSpeed;
+            var target = intent.MoveX * maxSpeed;
+            if (Mathf.Abs(vx) > maxSpeed)
+            {
+                // 최고 속도보다 빠르면(대시를 뗌) 땅에서는 줄이고, 공중에서는 그대로 둔다
+                return grounded ? Mathf.MoveTowards(vx, target, deceleration * dt) : vx;
+            }
+            return Mathf.MoveTowards(vx, target, _settings.Acceleration * control * dt);
+        }
+
+        // 설계 7.3 중 중력·최대 낙하 속도. 점프는 Task 7에서 더한다
+        float CalculateVerticalSpeed(bool grounded, float dt)
+        {
+            if (grounded)
+            {
+                return 0f; // 땅에서는 중력을 쓰지 않는다. 경사에 서 있어도 미끄러지지 않는 이유다
+            }
+            var vy = Velocity.y;
+            var gravity = vy >= 0f ? _settings.RiseGravity : _settings.RiseGravity * _settings.fallGravityMultiplier;
+            return Mathf.Max(vy - gravity * dt, -_settings.maxFallSpeed);
+        }
+    }
+}

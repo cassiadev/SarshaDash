@@ -513,6 +513,7 @@ public void ReleasingDashAt24_SlowsTo12Between0_24And0_26s()
 | `Facing_FollowsLastHorizontalInput`(설계 7.2) | 처음 → 왼쪽 1스텝 → 빈 입력 1스텝 | 1 → -1 → -1 |
 | `NoInputInAir_SlowsByAirDrag`(설계 7.2) | 12로 걸어 떨어진 뒤 빈 입력 1스텝 | vx = 12 - 48 × 0.3 × 0.02 = 11.712 |
 | `Landing_SetsGroundedAndStopsFalling` | 바닥 위 3칸에서 빈 입력으로 떨어뜨린다 | 착지한 스텝에 State = Grounded, vy = 0 |
+| `HitWallLeft_ZeroesOnlyLeftwardSpeed` | -12에서 `HitWallRight`, 그다음 `HitWallLeft` | vx -12 그대로, 그다음 0 |
 
 - [ ] **Step 2: 테스트를 돌려 실패를 확인한다**
 
