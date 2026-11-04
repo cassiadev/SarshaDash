@@ -87,11 +87,11 @@ tools/unity.sh test EditMode
 tools/unity.sh test PlayMode
 ```
 
-성공하면 종료 코드가 0이고, 마지막 줄의 `total`이 1 이상이며 `failed=0`이다. 실패하면 실패한 테스트 이름과 메시지를, 컴파일 오류면 `error CS` 줄을 보여준다. 이 계획의 `Expected: failed=0`은 이 성공을 뜻한다.
+성공하면 종료 코드가 0이고, 마지막 줄의 `passed`가 1 이상이며 `failed=0`이다. 실패하면 실패한 테스트 이름과 메시지를, 컴파일 오류면 `error CS` 줄을 보여준다. 이 계획의 `Expected: failed=0`은 이 성공을 뜻한다.
 
 **마무리(각 Task의 마지막 Step):**
 
-1. 두 테스트 명령이 모두 성공(종료 코드 0, 실행한 테스트 1개 이상, `failed=0`)했는지 확인한다.
+1. 두 테스트 명령이 모두 성공(종료 코드 0, 통과한 테스트 1개 이상, `failed=0`)했는지 확인한다.
 2. Claude가 새 파일마다 무슨 일을 하는지, 왜 그렇게 짰는지 채팅으로 설명한다.
 3. 사용자가 Unity를 열어 플레이로 확인하고 그 Task의 **과제**를 한다. 끝나면 에디터를 닫는다.
 4. Claude가 `git diff`를 정리해(바뀐 파일, 핵심 변경, 봐 줄 곳) ChatGPT 리뷰용으로 준다. 사용자가 가져온 리뷰는 하나씩 검증해서 맞는 것만 반영하고, 테스트를 다시 돌린다.
@@ -122,7 +122,7 @@ tools/unity.sh test PlayMode
 전제: 사용자가 Unity Hub에서 Unity 6.3 LTS의 Universal 3D 템플릿으로 `SarshaDash` 프로젝트를 만들었고, 프로젝트 폴더 맨 위에 `docs/`가 있다(설계 6.1). Unity 에디터는 닫혀 있다.
 
 **Files:**
-- Create: `.gitignore`, `tools/unity.sh`
+- Create: `.gitignore`, `tools/unity.sh`, `tools/unity-selftest.sh`
 - Create: `Assets/_Project/Tests/EditMode/Game.Tests.EditMode.asmdef`, `Assets/_Project/Tests/EditMode/ProjectSetupTests.cs`
 - Create: `Assets/_Project/Tests/PlayMode/Game.Tests.PlayMode.asmdef`, `Assets/_Project/Tests/PlayMode/ProjectSetupTests.cs`
 - Modify: `ProjectSettings/TagManager.asset`(레이어 6·7·8)
@@ -146,7 +146,8 @@ git switch -c feature/movement-prototype
 
 - 에디터 경로: `ProjectSettings/ProjectVersion.txt`의 `m_EditorVersion` 값으로 `/Applications/Unity/Hub/Editor/<버전>/Unity.app/Contents/MacOS/Unity`를 만든다. 환경 변수 `UNITY_EDITOR`가 있으면 그 경로를 쓴다.
 - `test <플랫폼>`: 먼저 `TestResults/<플랫폼>.xml`과 `TestResults/<플랫폼>.log`를 지운다. 이전 실행의 결과를 이번 결과로 잘못 읽지 않기 위해서다. 그다음 `-batchmode -projectPath . -runTests -testPlatform <플랫폼> -assemblyNames Game.Tests.<플랫폼> -testResults TestResults/<플랫폼>.xml -logFile TestResults/<플랫폼>.log`로 실행한다. `-runTests`에는 `-quit`를 붙이지 않는다(붙이면 테스트가 돌지 않는다).
-- 성공은 세 가지를 모두 만족할 때뿐이다: Unity 종료 코드가 0, 결과 XML이 새로 생김, `<test-run>`의 `total`이 1 이상이고 `failed`가 0. 마지막 줄에 `total`·`passed`·`failed`를 찍고, 실패한 `test-case`의 이름과 메시지를 보여준다. 하나라도 어긋나면 종료 코드 1.
+- 성공은 세 가지를 모두 만족할 때뿐이다: Unity 종료 코드가 0, 결과 XML이 새로 생김, `<test-run>`의 `passed`가 1 이상이고 `failed`가 0. `total`에는 건너뛴 테스트도 들어가므로 `total`이 아니라 `passed`로 본다(2026-11-04 Codex 리뷰 반영). 마지막 줄에 `total`·`passed`·`failed`·`skipped`를 찍고, 실패한 `test-case`의 이름과 메시지를 보여준다. 하나라도 어긋나면 종료 코드 1.
+- `tools/unity-selftest.sh`: 가짜 Unity(`UNITY_EDITOR`로 바꿔 끼움)로 판정을 확인한다. 한 개 통과는 성공, 전부 건너뜀·한 개 실패·테스트 없음·결과 파일 없음은 실패여야 한다.
 - 결과 XML이 없으면 로그의 `error CS` 줄을 보여준다. 다른 Unity가 프로젝트를 열고 있다는 로그가 있으면 "Unity 에디터를 닫고 다시 실행하세요"를 찍는다.
 - `run <메서드>`: 먼저 `TestResults/run.log`를 지우고 `-batchmode -projectPath . -executeMethod <메서드> -quit -logFile TestResults/run.log`로 실행한다. 실패하면 로그의 오류 줄을 보여주고 Unity의 종료 코드를 그대로 돌려준다.
 
@@ -172,7 +173,8 @@ public void GameLayers_AreDefined()
 [Test]
 public void FixedTimestep_Is0_02Seconds()
 {
-    Assert.That(Time.fixedDeltaTime, Is.EqualTo(0.02f));
+    // Unity 6은 시간을 틱 단위로 바꿔 다뤄서 0.02가 0.0199999921로 나온다(2026-11-04 확인). 그 오차만큼은 허용한다
+    Assert.That(Time.fixedDeltaTime, Is.EqualTo(0.02f).Within(1e-6f));
 }
 ```
 
@@ -192,6 +194,8 @@ Run: `tools/unity.sh test PlayMode` → Expected: PASS(Unity 기본값이 바뀌
 Run: `tools/unity.sh test EditMode && tools/unity.sh test PlayMode` → Expected: 둘 다 `failed=0`
 
 이어서 스크립트가 예전 결과를 읽지 않는지 확인한다. `ProjectSetupTests.cs`(EditMode)에 일부러 컴파일 오류를 한 줄 넣고 `tools/unity.sh test EditMode`를 돌린다 → Expected: 종료 코드 1, `error CS` 줄 표시, 통과로 보고하지 않음. 확인한 뒤 되돌린다.
+
+Run: `tools/unity-selftest.sh` → Expected: 다섯 줄 모두 `ok`, 종료 코드 0. 이 검사는 `TestResults`의 EditMode 결과를 덮어쓰므로, 끝난 뒤 진짜 테스트를 다시 돌린다.
 
 - [ ] **Step 8: 마무리하고 커밋한다**
 
