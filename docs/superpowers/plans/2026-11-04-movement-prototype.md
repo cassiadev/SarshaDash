@@ -647,7 +647,7 @@ git commit -m "feat: add player controller, level bounds and fall respawn"
 **Files:**
 - Create: `Assets/_Project/Editor/Game.Editor.asmdef`(Editor 전용. references `Game`, `Unity.InputSystem`)
 - Create: `Assets/_Project/Editor/SlopeShapes.cs`, `PlaceholderArtGenerator.cs`, `PrefabBuilder.cs`, `TestRangeBuilder.cs`
-- Create: `Assets/_Project/Tests/EditMode/BlockPrefabTests.cs`, `TestRangeTests.cs`
+- Create: `Assets/_Project/Tests/EditMode/BlockPrefabTests.cs`, `TestRangeTests.cs`, `Assets/_Project/Tests/PlayMode/TestRangePlayTests.cs`
 - Modify: `Assets/_Project/Tests/EditMode/Game.Tests.EditMode.asmdef`(references에 `Game.Editor`)
 - 생성물: `Art/Placeholder/*.mat`(단색 재질), `Art/Placeholder/*.asset`(쐐기 메시), `Prefabs/Player.prefab`, `Prefabs/Blocks/*.prefab`, `Settings/DefaultMovementSettings.asset`, `Scenes/TestRange.unity`
 
@@ -741,7 +741,7 @@ namespace Game.EditorTools
 
 - [ ] **Step 1: 실패하는 테스트를 쓴다**
 
-씬 테스트는 `EditorSceneManager.OpenScene(path, OpenSceneMode.Additive)`로 열고 `[TearDown]`에서 닫는다. 비공개 Inspector 필드는 `SerializedObject`로 읽는다. 에디터 모드에서 물리 질의를 하기 전에 `CompositeCollider2D.GenerateGeometry()`와 `Physics2D.SyncTransforms()`를 부른다.
+씬 테스트는 `EditorSceneManager.OpenScene(path, OpenSceneMode.Additive)`로 열고 `[TearDown]`에서 닫는다. 비공개 Inspector 필드는 `SerializedObject`로 읽는다. 에디터 모드에서 물리 질의를 하기 전에 `Physics2D.SyncTransforms()`를 부른다. 합친 모양(`GenerateGeometry`)은 다시 만들지 않는다. 게임은 씬에 저장된 모양을 그대로 쓰므로, 저장된 모양을 확인해야 한다(Task 6에서 저장된 모양이 원점 1칸뿐인 문제를 이 테스트가 잡았다).
 
 ```csharp
 [TestCase("Slope45_R", new[] { -0.5f, -0.5f, 0.5f, -0.5f, 0.5f, 0.5f })]
@@ -767,6 +767,7 @@ public void SlopePieces_HaveExactColliderShapes(string name, float[] xy)
 | `TestRange_GroundUsesMergedComposite` | `Ground`에 CompositeCollider2D(Polygons)와 Rigidbody2D(Static)가 있고 레이어가 Ground. 그 아래 모든 Collider2D가 레이어 Ground, `compositeOperation == Merge` |
 | `TestRange_LayoutMatchesSpecSections` | `Physics2D.OverlapPoint`(Ground 마스크)로 칸 가운데 확인: (83.5, 3.5) 있음·(83.5, 4.5) 없음, (91.5, 5.5) 있음·(91.5, 6.5) 없음, x 97.5~102.5는 모든 높이에서 없음, (190.5, 3.5) 있음·(190.5, 2.5) 없음, (225.5, 2.5) 있음·(225.5, 3.5) 없음 |
 | `TestRange_CameraAndLightAreSetUp` | Main Camera가 원근이고 `fieldOfView`가 `TestRangeBuilder.CameraFieldOfView`와 같으며 부모가 Player다. 로컬 z = -(`CameraViewHeight` ÷ 2) ÷ tan(시야각 ÷ 2)(오차 0.1, 30°면 -41.99). 그림자를 켠 Directional Light가 하나 있다 |
+| `TestRange_PlayerLandsOnSpawnFloor`(PlayMode) | 씬을 Play 모드로 불러 50스텝 뒤 Player가 켜져 있고 땅 상태이며 (3, 0.75)(오차 0.02)에 서 있다. 씬은 `[UnityTearDown]`에서 내린다 |
 
 - [ ] **Step 2: 테스트를 돌려 실패를 확인한다**
 
@@ -775,6 +776,11 @@ Run: `tools/unity.sh test EditMode` → Expected: 컴파일 실패(`PrefabBuilde
 - [ ] **Step 3: 생성기 네 개를 만든다**
 
 위 표와 설명대로 만든다. 맵은 "직사각형 놓기"와 "쐐기 놓기" 같은 작은 함수로 놓는다.
+
+- 조각을 모두 놓은 뒤 `Physics2D.SyncTransforms()` → `CompositeCollider2D.GenerateGeometry()`를 부르고 저장한다. 조각은 원점에 생긴 뒤 코드로 옮겨지는데, 에디터에서는 옮긴 위치가 물리에 바로 반영되지 않는다. 그래서 이걸 빼면 합친 모양이 원점의 1칸으로 저장되고, Play하면 캐릭터가 바닥을 뚫고 떨어진다(Task 6에서 측정).
+- 구간 5의 선반은 벽처럼 바닥부터 채운 직사각형으로 놓는다(배치표에 윗면 높이만 있다).
+- 재질과 메시는 이미 있으면 내용만 바꾼다. 새로 만들면 GUID가 바뀌어 프리팹과 씬의 연결이 끊긴다. 다시 실행해도 `.meta`는 그대로고, 씬 파일만 오브젝트 번호가 새로 매겨진다.
+- 메뉴에서 실행하면 먼저 묻는다: 열린 씬의 저장하지 않은 변경(`SaveCurrentModifiedScenesIfUserWantsTo`), 그리고 TestRange를 덮어쓸지. 배치 모드에서는 묻지 않는다.
 
 - [ ] **Step 4: 생성기를 실행하고 테스트를 돌린다**
 
