@@ -40,7 +40,7 @@ Jazz Jackrabbit 2(JJ2)의 장르와 게임 방식을 오마주한 오리지널 2
 - [x] 입력(Task 3, 2026-11-04): `GameControls` 키 배치(방향키·WASD·게임패드를 함께 쓴다)와 `PlayerInputReader`
 - [x] 두뇌의 걷기·대시·떨어지기(Task 4, 2026-11-04): `PlayerMovement`와 `MovementSettings`. 점프는 Task 7에서 더한다
 - [x] 컨트롤러(Task 5, 2026-11-04): `PlayerController`, `LevelBounds`, 맵 밖으로 떨어지면 시작 지점으로 돌아오기. 땅 붙이기를 Task 8에서 당겨 왔다
-- [x] 임시 3D 도형·프리팹·테스트 맵(Task 6, 2026-11-04): 생성기 4개(메뉴 SarshaDash)와 `TestRange` 씬. 첫 플레이 화면(그림자, 코 방향)은 확인 기록이 없다. 다음 세션에서 `unity command screenshot`으로 본다
+- [x] 임시 3D 도형·프리팹·테스트 맵(Task 6, 2026-11-04): 생성기 4개(메뉴 SarshaDash)와 `TestRange` 씬. 사용자가 첫 플레이(걷기·대시)와 과제를 했다. 그림자는 켜져 있지만 정면 카메라에서는 거의 안 보인다(계산: 그림자가 떨어지는 바닥 윗면이 옆으로 보여 1픽셀 정도이고, 놀이 평면 뒤에 받아 줄 벽이 없다). Task 9에서 `unity command screenshot`으로 확인하고, 카메라를 살짝 기울일지 뒷벽을 둘지 사용자가 정한다
 - [ ] **구현(구현 계획의 Task 7부터)** ← 지금 여기
 
 ## 다음 할 일
