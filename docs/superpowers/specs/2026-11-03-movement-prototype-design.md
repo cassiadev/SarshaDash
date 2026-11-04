@@ -339,7 +339,8 @@
   - 이동이 끝나면 `Rigidbody2D.MovePosition(Position)`으로 반영한다.
   - `MovePosition`은 다음 물리 계산 때 반영된다. 그래서 같은 스텝 안에서 `Rigidbody2D.position`을 기준으로 다시 검사하면 안 된다.
 - 검사 대상은 `Ground` 레이어뿐이다.
-- 피부 두께(skin) 0.01칸: 상자를 skin만큼 작게 해서 검사하고, 부딪힌 곳에서 skin만큼 앞에 멈춘다. 면에 딱 붙은 상태에서 검사가 꼬이는 걸 막는다.
+- 피부 두께(skin) 0.03칸: 상자를 skin만큼 작게 해서 검사하고, 부딪힌 곳에서 skin만큼 앞에 멈춘다. 면에 딱 붙은 상태에서 검사가 꼬이는 걸 막는다.
+  - 처음에는 0.01로 정했지만 Task 2에서 0.03으로 바꿨다(2026-11-04). Unity 2D 물리는 모양 둘레에 Default Contact Offset(0.01)만큼 여유를 둬서, 겹침 검사(`OverlapBox`, `Collider2D.Distance`)는 0.02 안쪽을 겹친 것으로 보고 `BoxCast`는 0.005까지 다가가면 닿았다고 본다(측정값). skin이 0.02보다 작으면 바닥에 서 있기만 해도 끼었다고 판정된다.
 - `Move(delta, stickToGround)` 순서
   1. **끼임 풀기**: 겹친 `Ground` 충돌체가 있으면 `Collider2D.Distance`로 밀어낼 방향과 거리를 구해 밖으로 옮긴다. 최대 4번 하고, 그래도 겹쳐 있으면 경고 로그를 남긴다.
   2. **가로 이동**

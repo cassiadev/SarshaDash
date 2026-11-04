@@ -295,7 +295,7 @@ Run: `tools/unity.sh test PlayMode` → Expected: 컴파일 실패(`KinematicMov
 
 설계 8장 순서를 따르되, 경사 처리는 비워 두고 부딪힌 면은 모두 벽(가로)이나 천장·바닥(세로)으로 본다.
 
-- 검사는 skin(`_skinWidth` 0.01)만큼 작은 상자로 한다: `Physics2D.BoxCast(Position, size - 2·skin, 0, 방향, 거리 + skin, groundMask)`. 실제 이동 거리는 `max(0, hit.distance - skin)`.
+- 검사는 skin(`_skinWidth` 0.03. 처음 계획의 0.01은 Unity 2D 물리의 겹침 판정 여유 0.02보다 작아 실행 중에 바꿨다, 설계 8장)만큼 작은 상자로 한다: `Physics2D.BoxCast(Position, size - 2·skin, 0, 방향, 거리 + skin, groundMask)`. 실제 이동 거리는 `max(0, hit.distance - skin)`.
 - 걸을 수 있는 면: `Vector2.Angle(normal, Vector2.up) <= MaxSlopeAngle + SlopeAngleTolerance`(`const` 0.01°, Review Focus 2).
 - 끼임 풀기: 작은 상자로 `Physics2D.OverlapBox`해서 찾은 충돌체마다 `_collider.Distance(other)`의 `normal × distance`만큼 옮긴다. 최대 `MaxDepenetrationPasses`(`const` 4)번 하고, 그래도 겹치면 `Debug.LogWarning`. `Distance`는 Rigidbody2D의 현재 위치를 기준으로 재므로 매번 `rb.position = Position`으로 맞춘 뒤 잰다. 끼임은 드물어서 이때 화면 보간이 한 번 끊겨도 괜찮다.
 - `Awake`: Rigidbody2D를 Kinematic·Interpolate로 맞추고 `Position = rb.position`. groundMask가 비어 있으면 에러 로그를 남기고 `enabled = false`.
