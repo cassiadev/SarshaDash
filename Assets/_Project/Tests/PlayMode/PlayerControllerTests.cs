@@ -38,6 +38,33 @@ namespace Game.Tests.PlayMode
             Assert.That(player.IsGrounded, Is.True);
         }
 
+        [UnityTest] // 설계 몸 테스트 9
+        public IEnumerator HittingCeiling_StartsFallingImmediately()
+        {
+            // 바닥 윗면 y 0, 천장 아랫면 y 3(테스트 맵 구간 7의 낮은 통로와 같은 높이)
+            TestWorld.CreateBlocks(new Rect(-10, -1, 20, 1), new Rect(-10, 3, 20, 1));
+            var input = new FakeIntentSource();
+            var player = TestWorld.CreatePlayer(new Vector2(0, 0.75f), input);
+            var mover = player.GetComponent<KinematicMover>();
+            yield return TestWorld.WaitFixedSteps(2);
+            Assert.That(player.IsGrounded, Is.True); // 먼저 바닥에 선 다음 뛴다
+            input.Next = new PlayerIntent { JumpPressed = true, JumpHeld = true };
+            var touchedCeiling = false;
+            for (var i = 0; i < 30; i++)
+            {
+                yield return new WaitForFixedUpdate();
+                var top = mover.Position.y + 0.75f; // 상자 높이 1.5의 절반
+                Assert.That(top, Is.LessThanOrEqualTo(3f), $"step {i}");
+                if (touchedCeiling)
+                {
+                    Assert.That(player.Velocity.y, Is.LessThanOrEqualTo(0f), $"step {i}");
+                    yield break;
+                }
+                touchedCeiling = top >= 3f - 0.02f;
+            }
+            Assert.Fail("30스텝 안에 천장에 닿지 않았다");
+        }
+
         [Test] // 설계 6.5: 연결이 비어 있으면 에러 로그를 남기고 꺼진다
         public void MissingSettings_LogsErrorAndDisables()
         {

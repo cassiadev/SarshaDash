@@ -7,6 +7,12 @@ namespace Game
     public class PlayerMovement
     {
         readonly MovementSettings _settings;
+        // 남은 시간(초). 0보다 크면 아직 유효하다(설계 7.3)
+        float _coyoteTimer, _jumpBufferTimer;
+        // 이번 점프를 아직 끊을 수 있는지. 뛸 때 켜고, 버튼이 떨어져 있는 걸 한 번 보면 끈다
+        bool _canCutJump;
+        // 이번 스텝 입력의 JumpHeld. 착지 스텝의 버퍼 점프는 입력을 받지 않는 ApplyMoveResult에서 시작해서 기억해 둔다
+        bool _jumpHeld;
 
         public PlayerMovement(MovementSettings settings) => _settings = settings;
 
@@ -15,6 +21,7 @@ namespace Game
         public int Facing { get; private set; } = 1;
         // 내려찍기(Task 11)가 생기기 전까지는 늘 쏠 수 있다
         public bool CanShoot => true;
+        // 뛰는 스텝은 CalculateStep에서 이미 공중 상태가 되므로 "땅 상태이고 이번 스텝에 뛰지 않음"과 같다(설계 6.3)
         public bool WantsGroundStick => State == MovementState.Grounded;
 
         public Vector2 CalculateStep(PlayerIntent intent, float dt)
@@ -23,6 +30,19 @@ namespace Game
             {
                 Facing = intent.MoveX;
             }
+            _jumpHeld = intent.JumpHeld;
+            _coyoteTimer -= dt;
+            _jumpBufferTimer -= dt;
+            if (intent.JumpPressed)
+            {
+                _jumpBufferTimer = _settings.jumpBufferTime;
+            }
+            if ((State == MovementState.Grounded || _coyoteTimer > 0f) && _jumpBufferTimer > 0f)
+            {
+                StartJump();
+            }
+            CutJumpIfReleased();
+            // 뛴 스텝은 점프 시작 속도에서 출발한다. 그래야 꼭대기 높이가 jumpHeight와 맞는다
             var previous = Velocity;
             var grounded = State == MovementState.Grounded;
             Velocity = new Vector2(CalculateHorizontalSpeed(intent, grounded, dt), CalculateVerticalSpeed(grounded, dt));
@@ -30,11 +50,13 @@ namespace Game
             return (previous + Velocity) * 0.5f * dt;
         }
 
-        // 맵 밖으로 떨어져 시작 지점으로 돌아갈 때 쓴다(설계 7.9). 점프·내려찍기 타이머가 생기면(Task 7·11) 여기서 함께 비운다
+        // 맵 밖으로 떨어져 시작 지점으로 돌아갈 때 쓴다(설계 7.9). 타이머를 비워야 떨어지며 누른 점프가 시작 지점에서 튀어나오지 않는다.
+        // 내려찍기 타이머가 생기면(Task 11) 여기서 함께 비운다
         public void ResetToAirborne()
         {
             Velocity = Vector2.zero;
             State = MovementState.Airborne;
+            _coyoteTimer = _jumpBufferTimer = 0f;
         }
 
         public void ApplyMoveResult(MoveResult result)
@@ -44,16 +66,56 @@ namespace Game
             {
                 velocity.x = 0f;
             }
-            if (State == MovementState.Airborne && result.IsGrounded && velocity.y <= 0f)
+            // 천장을 먼저 본다. 머리 위가 바로 막혀 못 뛰었으면 아래 착지 확인에서 그대로 땅에 선다
+            if (result.HitCeiling && velocity.y > 0f)
+            {
+                velocity.y = 0f;
+            }
+            var landed = State == MovementState.Airborne && result.IsGrounded && velocity.y <= 0f;
+            if (landed)
             {
                 State = MovementState.Grounded;
                 velocity.y = 0f;
             }
             else if (State == MovementState.Grounded && !result.IsGrounded)
             {
+                // 걸어서 땅을 벗어났을 때만 온다. 뛸 때는 CalculateStep에서 이미 공중 상태가 됐다
                 State = MovementState.Airborne;
+                _coyoteTimer = _settings.coyoteTime;
             }
             Velocity = velocity;
+            // 착지한 스텝에 바로 뛴다(설계 두뇌 테스트 10). 다음 스텝으로 미루면 누른 지 0.1초가 되어 버퍼 경계에 걸린다
+            if (landed && _jumpBufferTimer > 0f)
+            {
+                StartJump();
+                // 착지 전에 이미 뗐으면 바로 끊는다. 다음 스텝으로 미루면 그 스텝에 다시 눌렀을 때 끊기가 빠진다(Codex 리뷰)
+                CutJumpIfReleased();
+            }
+        }
+
+        // 설계 7.3: 점프하면 버퍼와 코요테 타임을 비운다
+        void StartJump()
+        {
+            Velocity = new Vector2(Velocity.x, _settings.JumpSpeed);
+            State = MovementState.Airborne;
+            _coyoteTimer = 0f;
+            _jumpBufferTimer = 0f;
+            _canCutJump = true;
+        }
+
+        // 설계 7.3: 점프로 올라가는 동안 버튼이 떨어져 있으면(중간에 뗐거나, 버퍼 점프가 시작될 때 이미 뗀 상태)
+        // 세로 속도를 한 번만 줄인다. 꼭대기를 지났으면 줄일 게 없다
+        void CutJumpIfReleased()
+        {
+            if (!_canCutJump || _jumpHeld)
+            {
+                return;
+            }
+            _canCutJump = false;
+            if (Velocity.y > 0f)
+            {
+                Velocity = new Vector2(Velocity.x, Velocity.y * _settings.jumpCutMultiplier);
+            }
         }
 
         // 설계 7.2
@@ -82,7 +144,7 @@ namespace Game
             return Mathf.MoveTowards(vx, target, _settings.Acceleration * control * dt);
         }
 
-        // 설계 7.3 중 중력·최대 낙하 속도. 점프는 Task 7에서 더한다
+        // 설계 7.3 중 중력·최대 낙하 속도
         float CalculateVerticalSpeed(bool grounded, float dt)
         {
             if (grounded)

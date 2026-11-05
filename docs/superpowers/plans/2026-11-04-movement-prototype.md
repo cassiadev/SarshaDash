@@ -60,7 +60,7 @@
 | 3D 기본 도형 | `GameObject.CreatePrimitive`가 붙이는 3D 충돌체(BoxCollider 등)는 바로 지운다 | 2D 물리만 쓰기로 했다. 3D 충돌체가 남으면 쓸데없는 물리 계산이 돌고 헷갈린다 |
 | git 브랜치 | `main`에 첫 커밋(템플릿 + 문서) → `feature/movement-prototype`에서 Task마다 커밋 → 1단계가 끝나면 사용자 허락을 받고 `main`에 병합 | `main`에는 확인을 마친 상태만 남긴다 |
 | 테스트 실행 | `tools/unity.sh`로 배치 모드 실행 | 에디터가 열려 있으면 같은 프로젝트를 배치 모드로 열 수 없다. Claude가 테스트를 돌리는 동안 에디터를 닫아 둔다 |
-| Unity CLI(플러그인 `unity-cli`) | 쓰지 않는다(2026-11-04 사용자 결정으로 보류) | 아직 실험 단계다. `unity test`도 배치 모드라 에디터를 닫아야 하는 점은 같다. 에디터를 열어 둔 채 작업할 필요가 생기면 다시 정한다 |
+| Unity CLI(플러그인 `unity-cli`) | 열린 에디터를 조작하고 Game 창을 찍는 데 쓴다(2026-11-04 사용자 결정으로 도입). 테스트는 계속 `tools/unity.sh`로 돌린다 | 처음에는 실험 단계라 보류했다. 프로젝트의 `com.unity.pipeline` 패키지로 에디터를 연 채 Play·캡처를 할 수 있어 Task 7부터 과제에 쓴다. `unity test`도 배치 모드라 에디터를 닫아야 하는 점은 같다 |
 
 ## 파일 구조
 
@@ -93,9 +93,23 @@ tools/unity.sh test PlayMode
 
 1. 두 테스트 명령이 모두 성공(종료 코드 0, 통과한 테스트 1개 이상, `failed=0`)했는지 확인한다.
 2. Claude가 새 파일마다 무슨 일을 하는지, 왜 그렇게 짰는지 채팅으로 설명한다.
-3. 사용자가 Unity를 열어 플레이로 확인하고 그 Task의 **과제**를 한다. 끝나면 에디터를 닫는다.
+3. 사용자가 Unity를 열어 플레이로 확인하고 그 Task의 **과제**를 한다. Task 7부터 과제에는 아래 "VS Code에서 게임 화면 보기"를 쓰는 부분이 함께 있다. 끝나면 에디터를 닫는다.
 4. Claude가 `git diff`를 정리해(바뀐 파일, 핵심 변경, 봐 줄 곳) ChatGPT 리뷰용으로 준다. 사용자가 가져온 리뷰는 하나씩 검증해서 맞는 것만 반영하고, 테스트를 다시 돌린다.
 5. `git status`로 새 파일의 .meta까지 들어갔는지 확인하고 커밋한다(PC 안에만). 메시지 제목은 영어, 본문은 한국어로 이유·영향·검증 결과를 쓴다.
+
+**VS Code에서 게임 화면 보기(2026-11-05 사용자 요청, Task 7부터 과제에 둔다):** Unity 에디터를 연 채 VS Code 터미널(메뉴 Terminal > New Terminal)에서 친다. 프로젝트의 Pipeline 패키지(`com.unity.pipeline`)가 열린 에디터에 명령을 전한다. 화면을 대신 클릭하는 방식이 아니다.
+
+```bash
+unity status                                                 # State가 ready면 연결된다
+unity command start                                          # Play 시작. stop은 끝내기, pause는 일시정지 켜고 끄기
+unity command game_view --output-path Recordings/<이름>.png   # Game 창을 PNG로 저장한다
+```
+
+- 저장한 PNG는 VS Code 왼쪽 탐색기에서 누르면 열린다. 탭 하나를 오른쪽 끝으로 끌어 놓으면 두 장을 나란히 볼 수 있다.
+- `Recordings/`는 `.gitignore`에 이미 있어 커밋되지 않는다. 폴더가 없으면 에디터가 만든다.
+- Unity 창이 뒤에 있으면 `start` 직후 몇 초 동안 명령이 응답하지 않는다(Play에 들어가며 스크립트를 다시 불러오는 중). 잠시 뒤 다시 친다.
+- `status`처럼 이름이 겹치는 명령은 `unity command "editor status"`처럼 묶음 이름을 붙인다. `unity command screenshot`은 예전 이름이라 `game_view`를 쓴다.
+- 2026-11-05 확인: 편집 중·Play 중·일시정지 중·Unity 창이 뒤에 있을 때 모두 1280×720으로 찍혔다.
 
 ## Task 목록
 
@@ -843,6 +857,7 @@ public void HoldingJump_PeaksAtFiveTiles()
 | `JumpBuffer_JumpsOnLandingIfPressed0_08sBefore`(테스트 10) | 떨어지다가 착지 4스텝 전에 누르고 계속 누른다 | 착지한 스텝의 `ApplyMoveResult` 직후 vy > 20 |
 | `JumpBuffer_IgnoresPress0_12sBefore`(테스트 10) | 착지 6스텝 전에 누른다 | 착지 뒤 State = Grounded, vy = 0 |
 | `BufferedJumpReleasedBeforeLanding_IsLowJump`(설계 7.3) | 착지 4스텝 전에 눌렀다가 바로 뗀다 | 그 점프의 최고 높이 < 2 |
+| `BufferedJumpReleasedBeforeLanding_StaysLowIfPressedRightAfter`(설계 7.3, Codex 리뷰) | 위와 같이 뗀 뒤, 착지 바로 다음 스텝에 다시 눌러 계속 누른다 | 최고 높이 < 2 |
 | `HitCeiling_ZeroesUpwardSpeed`(테스트 15의 천장 부분) | 점프 직후 `ApplyMoveResult(new MoveResult { HitCeiling = true })` | vy = 0 |
 | `JumpStep_DoesNotWantGroundStick` | 땅에서 점프하는 스텝 | `WantsGroundStick == false` |
 | `JumpingOffGround_DoesNotStartCoyoteTime`(설계 7.3) | 점프한 뒤 공중에서 0.04초 안에 다시 누른다 | 두 번째 점프가 없다(vy가 계속 줄어든다) |
@@ -861,7 +876,7 @@ Run: `tools/unity.sh test EditMode && tools/unity.sh test PlayMode` → Expected
 - 점프 시작은 함수 하나로 둔다: vy = `JumpSpeed`, Airborne, 두 타이머 0, 이번 스텝 점프 표시, 점프 끊기 준비.
 - `CalculateStep`: (Grounded이거나 `_coyoteTimer > 0`)이고 `_jumpBufferTimer > 0`이면 점프를 시작한다.
 - `ApplyMoveResult`: 공중에서 착지할 때 `_jumpBufferTimer > 0`이면 그 자리에서 점프를 시작한다. 설계 두뇌 테스트 10의 "착지한 스텝에 실행"을 지키기 위해서다. 다음 스텝까지 미루면 누른 지 0.1초가 되어 버퍼 경계에 걸린다.
-- 점프 끊기: 점프로 올라가는 중(vy > 0)에 `JumpHeld`가 아니면 vy에 `jumpCutMultiplier`를 한 번만 곱한다.
+- 점프 끊기: 점프로 올라가는 중(vy > 0)에 `JumpHeld`가 아니면 vy에 `jumpCutMultiplier`를 한 번만 곱한다. 착지 스텝의 버퍼 점프는 입력을 받지 않는 `ApplyMoveResult`에서 시작하므로, 그 스텝 입력의 `JumpHeld`를 기억해 두었다가 이미 뗐으면 시작하자마자 끊는다(Codex 리뷰).
 - 천장: `HitCeiling`이고 vy > 0이면 vy = 0.
 
 - [ ] **Step 4: 테스트를 돌려 통과를 확인한다**
@@ -870,11 +885,13 @@ Run: `tools/unity.sh test EditMode && tools/unity.sh test PlayMode` → Expected
 
 - [ ] **Step 5: 플레이로 확인한다**
 
-사용자: 구간 3에서 발판, 높이 4 벽(바로 넘음), 높이 6 벽(앞 발판을 밟고 넘음), 구덩이(떨어지면 시작 지점으로)를 확인한다. 구간 7의 낮은 통로는 스프링이 아직 없어 갈 수 없으므로, `SpawnPoint`를 잠시 x 185로 옮겨 천장에 머리를 부딪쳐 본 뒤 되돌린다.
+사용자: 구간 3에서 발판, 높이 4 벽(바로 넘음), 높이 6 벽(앞 발판을 밟고 넘음), 구덩이(떨어지면 시작 지점으로)를 확인한다. 구간 7의 낮은 통로는 스프링이 아직 없어 갈 수 없다. 그래서 Play 전에 `SpawnPoint`의 x를 185로 바꿔 둔다. 시작 지점은 맵 밖으로 떨어졌을 때만 쓰므로, 구덩이에 떨어지면 x 185에서 다시 시작한다. 거기서 오른쪽으로 5칸 가면 바닥 위 3~7칸에 떠 있는 천장 블록(x 190~205)이 있다. 그 아래 높이 3칸 터널에 들어가 점프해 천장에 머리를 부딪쳐 보고, 끝나면 x를 3으로 되돌린다.
 
 - [ ] **Step 6: 마무리하고 커밋한다**
 
-과제: `DefaultMovementSettings`의 `jumpHeight`를 6.5로 바꾸면 높이 6 벽을 바로 넘을 수 있는지 Play로 확인하고 5로 되돌린다.
+과제 두 가지(1은 Unity, 2는 VS Code에서 게임 화면 보기):
+1. `DefaultMovementSettings`의 `jumpHeight`를 6.5로 바꾸면 높이 6 벽을 바로 넘을 수 있는지 Play로 확인하고 5로 되돌린다.
+2. 점프 꼭대기 사진을 찍어 VS Code에서 비교한다. VS Code 터미널에서 `unity status`로 연결을 확인하고 `unity command start`로 Play를 시작한 뒤, Unity의 Game 창을 한 번 눌러 키 입력이 게임으로 가게 한다. 높이 2 발판(x 89~90) 바로 왼쪽 바닥에서 점프 키(Z)를 끝까지 누른 채 제자리 점프하고, 가장 높이 올라갔을 때 ⌘⇧P(일시정지)를 누른다. VS Code로 돌아와 `unity command game_view --output-path Recordings/task7-jump5.png`로 찍는다. `jumpHeight`를 6.5로 바꾸고 ⌘⇧P로 다시 움직여 같은 방법으로 `Recordings/task7-jump6.5.png`를 찍는다. 두 PNG를 나란히 열어 발이 높이 6 벽 꼭대기보다 낮은지 높은지 비교하고, `unity command stop`으로 Play를 끝낸 뒤 `jumpHeight`를 5로 되돌린다.
 
 ```bash
 git add -A
