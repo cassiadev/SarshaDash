@@ -10,6 +10,8 @@ namespace Game
         // 45°처럼 경계에 딱 걸린 경사가 소수점 오차로 벽이 되지 않게 하는 여유(Review Focus 2)
         const float SlopeAngleTolerance = 0.01f;
         const int MaxDepenetrationPasses = 4;
+        // 가로로 가다 걸을 수 있는 면에 닿으면 남은 거리를 새 면을 따라 다시 가는 최대 횟수(설계 8장 2)
+        const int MaxSlopeMoves = 3;
 
         [SerializeField] LayerMask _groundMask;
         // 상자를 이만큼 작게 해서 검사한다. 면에 딱 붙은 상태에서 검사가 꼬이는 걸 막는다.
@@ -21,6 +23,9 @@ namespace Game
 
         Rigidbody2D _rigidbody;
         BoxCollider2D _collider;
+        // 직전 스텝의 땅 확인 결과. 땅을 따라가는 스텝은 이 바닥면을 따라 가로로 움직인다(설계 8장 2)
+        bool _wasGrounded;
+        Vector2 _groundNormal;
 
         // 상자 가운데. MovePosition은 다음 물리 계산 때 반영되므로, 한 스텝 안의 검사는 모두 이 값을 기준으로 한다
         public Vector2 Position { get; private set; }
@@ -59,13 +64,26 @@ namespace Game
         {
             var result = new MoveResult();
             PushOutOfGround();
-            MoveHorizontally(delta.x, ref result);
-            MoveVertically(delta.y, ref result);
+            var followGround = stickToGround && _wasGrounded;
+            // 올라가는 이동은 세로를 먼저 한다. 오르막에서 뛸 때 가로 이동이 경사면에 걸려 경사를 따라 올라가면
+            // 점프 높이가 달라지기 때문이다(설계 8장)
+            if (delta.y > 0f)
+            {
+                MoveVertically(delta.y, ref result);
+                MoveHorizontally(delta.x, followGround, ref result);
+            }
+            else
+            {
+                MoveHorizontally(delta.x, followGround, ref result);
+                MoveVertically(delta.y, ref result);
+            }
             if (stickToGround)
             {
                 StickToGround(delta.x);
             }
             CheckGround(ref result);
+            _wasGrounded = result.IsGrounded;
+            _groundNormal = result.GroundNormal;
             _rigidbody.MovePosition(Position);
             return result;
         }
@@ -73,6 +91,7 @@ namespace Game
         // 검사 없이 바로 옮긴다(맵 밖으로 떨어졌을 때 다시 시작하기 등)
         public void Teleport(Vector2 position)
         {
+            _wasGrounded = false; // 옮기기 전 바닥면을 따라가지 않게 한다
             Position = position;
             _rigidbody.position = position;
             transform.position = new Vector3(position.x, position.y, transform.position.z);
@@ -103,29 +122,68 @@ namespace Game
             }
         }
 
-        // 설계 8장 2: 경사(Task 8) 전까지는 가로로 부딪힌 면을 모두 벽으로 본다
-        void MoveHorizontally(float dx, ref MoveResult result)
+        // 설계 8장 2: 땅을 따라가는 스텝이면 바닥면을 따라, 아니면 가로로 움직인다. 걸을 수 있는 면에 닿으면
+        // 남은 가로 거리를 그 면을 따라 다시 가고, 더 가파른 면은 벽이라 멈춘다
+        void MoveHorizontally(float dx, bool followGround, ref MoveResult result)
         {
-            if (dx == 0f || !Sweep(new Vector2(Mathf.Sign(dx), 0f), Mathf.Abs(dx)))
+            var sign = Mathf.Sign(dx);
+            var remaining = Mathf.Abs(dx);
+            var surface = followGround ? _groundNormal : Vector2.up;
+            for (var move = 0; move < MaxSlopeMoves && remaining > 0f; move++)
             {
-                return;
-            }
-            if (dx > 0f)
-            {
-                result.HitWallRight = true;
-            }
-            else
-            {
-                result.HitWallLeft = true;
+                // 면의 법선에 수직인 진행 방향. 가로 진행이 remaining이 되게 길이를 늘려서 경사에서도 가로 이동량이 평지와 같다(설계 7.4)
+                var direction = new Vector2(surface.y, -surface.x) * sign;
+                var startX = Position.x;
+                var hit = Sweep(direction, remaining / Mathf.Abs(direction.x));
+                remaining -= Mathf.Abs(Position.x - startX);
+                if (!hit)
+                {
+                    return;
+                }
+                if (!IsWalkable(hit.normal))
+                {
+                    if (sign > 0f)
+                    {
+                        result.HitWallRight = true;
+                    }
+                    else
+                    {
+                        result.HitWallLeft = true;
+                    }
+                    return;
+                }
+                surface = hit.normal;
             }
         }
 
-        // 설계 8장 3: 착지는 마지막 땅 확인이 정한다. 여기서는 천장만 본다
+        // 설계 8장 3: 착지는 마지막 땅 확인이 정한다. 올라가다 닿으면 천장이고,
+        // 내려가다 가파른 면에 닿으면 남은 이동량에서 면의 법선 성분을 빼 면을 따라 미끄러져 내려간다
         void MoveVertically(float dy, ref MoveResult result)
         {
-            if (dy != 0f && Sweep(new Vector2(0f, Mathf.Sign(dy)), Mathf.Abs(dy)) && dy > 0f)
+            if (dy == 0f)
+            {
+                return;
+            }
+            var startY = Position.y;
+            var hit = Sweep(new Vector2(0f, Mathf.Sign(dy)), Mathf.Abs(dy));
+            if (!hit)
+            {
+                return;
+            }
+            if (dy > 0f)
             {
                 result.HitCeiling = true;
+                return;
+            }
+            if (IsWalkable(hit.normal))
+            {
+                return;
+            }
+            var remaining = new Vector2(0f, dy + (startY - Position.y));
+            var slide = remaining - Vector2.Dot(remaining, hit.normal) * hit.normal;
+            if (slide != Vector2.zero)
+            {
+                Sweep(slide.normalized, slide.magnitude);
             }
         }
 

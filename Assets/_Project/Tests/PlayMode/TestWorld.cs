@@ -22,6 +22,26 @@ namespace Game.Tests.PlayMode
         public static CompositeCollider2D CreateBlocks(params Rect[] blocks) =>
             CreateComposite("Ground", LayerMask.NameToLayer("Ground"), blocks);
 
+        // 왼쪽에서 오른쪽으로 이어지는 표면 꺾은선 아래를 10칸 깊이까지 채운 PolygonCollider2D 하나. 조각이 없어 이음새도 없다
+        public static GameObject CreateTerrain(params Vector2[] surface)
+        {
+            var bottom = float.MaxValue;
+            foreach (var point in surface)
+            {
+                bottom = Mathf.Min(bottom, point.y);
+            }
+            bottom -= 10f;
+            var outline = new List<Vector2>(surface)
+            {
+                new(surface[surface.Length - 1].x, bottom),
+                new(surface[0].x, bottom),
+            };
+            var terrain = Track(new GameObject("Terrain") { layer = LayerMask.NameToLayer("Ground") });
+            terrain.AddComponent<PolygonCollider2D>().points = outline.ToArray();
+            Physics2D.SyncTransforms();
+            return terrain;
+        }
+
         public static KinematicMover CreateMover(Vector2 center)
         {
             var body = CreateInactiveBody("Mover", center);
