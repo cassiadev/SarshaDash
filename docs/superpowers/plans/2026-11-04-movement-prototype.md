@@ -1146,11 +1146,13 @@ Run: `tools/unity.sh test EditMode && tools/unity.sh test PlayMode` → Expected
 
 - [ ] **Step 5: 플레이로 확인한다**
 
-사용자: 구간 5에서 스프링 A로 9칸 선반, 스프링 B로 14칸 선반에 올라 본다. 점프 버튼을 떼도 높이가 같은지, 스프링 옆면에 막히는지 본다. 이제 구간 6~9까지 이어서 갈 수 있다.
+사용자: 구간 5에서 스프링 A(x 153)로 9칸 선반, 스프링 B(x 163)로 14칸 선반에 올라 본다. 스프링은 높이 반 칸이라 점프해서 올라탄다. 점프 버튼을 떼도 높이가 같은지, 스프링 옆면에 막히는지 본다. 빨리 가려면 Play 전에 `SpawnPoint`의 x를 150으로 바꿔 두고 구간 3의 구덩이에 떨어진다(끝나면 3으로 되돌린다). 이제 구간 6~9까지 이어서 갈 수 있으니, 구간 7의 터널에서 Task 7의 천장 확인도 해 본다.
 
 - [ ] **Step 6: 마무리하고 커밋한다**
 
-과제: 9칸 선반 앞에 `Spring.prefab`을 하나 더 놓고 `LaunchHeight`를 12로 바꿔 차이를 본다(설계 12.4). 놓을 때 Scene 창의 Grid Snapping을 켜 두면 칸에 맞춰 놓인다. 씬을 다시 만들면 이 스프링은 지워진다.
+과제 두 가지(1은 Unity, 2는 VS Code에서 게임 화면 보기):
+1. 9칸 선반 앞(x 151.5, y 0.25)에 `Spring.prefab`을 하나 더 놓고 Launch Height를 12로 바꿔 차이를 본다(설계 12.4). 놓을 때 Scene 창의 Grid Snapping을 켜 두면 칸에 맞춰 놓인다. 씬은 저장하지 않는다. 씬을 다시 만들면 이 스프링은 지워진다.
+2. 스프링 꼭대기 사진을 비교한다. `unity command start`로 Play를 시작하고, 스프링 A에서 튕겨 가장 높이 올라갔을 때 ⌘⇧P로 멈춰 `unity command game_view --output-path Recordings/task10-spring10.png`로 찍는다. 새 스프링에서도 같은 방법으로 `Recordings/task10-spring12.png`를 찍고, 나란히 열어 9칸 선반 윗면과 발 높이를 비교한다.
 
 ```bash
 git add -A

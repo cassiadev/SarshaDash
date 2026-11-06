@@ -100,6 +100,23 @@ namespace Game.Tests.EditMode
             Assert.That(serialized.FindProperty("_viewHeight").floatValue, Is.EqualTo(TestRangeBuilder.CameraViewHeight));
         }
 
+        [Test] // 설계 10장 구간 5. Ground에 합치면 어느 충돌체가 스프링인지 알 수 없다(설계 5.5)
+        public void TestRange_HasTwoSprings()
+        {
+            var springs = FindAll<Spring>().OrderBy(s => s.transform.position.x).ToArray();
+            Assert.That(springs.Length, Is.EqualTo(2));
+            AssertSpring(springs[0], 153.5f, 10f);
+            AssertSpring(springs[1], 163.5f, 15f);
+        }
+
+        static void AssertSpring(Spring spring, float x, float launchHeight)
+        {
+            Assert.That(spring.transform.position.x, Is.EqualTo(x).Within(0.001f));
+            Assert.That(spring.LaunchHeight, Is.EqualTo(launchHeight));
+            Assert.That(spring.gameObject.layer, Is.EqualTo(LayerMask.NameToLayer("Ground")));
+            Assert.That(spring.GetComponentInParent<CompositeCollider2D>(), Is.Null);
+        }
+
         static void AssertGround(float x, float y, bool expected)
         {
             var hit = Physics2D.OverlapPoint(new Vector2(x, y), LayerMask.GetMask("Ground")) != null;

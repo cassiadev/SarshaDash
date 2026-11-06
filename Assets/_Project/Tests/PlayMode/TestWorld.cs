@@ -42,6 +42,18 @@ namespace Game.Tests.PlayMode
             return terrain;
         }
 
+        // 프리팹과 같은 1 × 0.5칸 스프링. 합치지 않아야 어느 충돌체가 스프링인지 알 수 있다(설계 5.5)
+        public static Spring CreateSpring(Vector2 center, float launchHeight)
+        {
+            var body = Track(new GameObject("Spring") { layer = LayerMask.NameToLayer("Ground") });
+            body.transform.position = center;
+            body.AddComponent<BoxCollider2D>().size = new Vector2(1f, 0.5f);
+            var spring = body.AddComponent<Spring>();
+            spring.Configure(launchHeight);
+            Physics2D.SyncTransforms();
+            return spring;
+        }
+
         public static KinematicMover CreateMover(Vector2 center)
         {
             var body = CreateInactiveBody("Mover", center);

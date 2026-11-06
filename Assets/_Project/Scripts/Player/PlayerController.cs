@@ -71,6 +71,10 @@ namespace Game
             var delta = _movement.CalculateStep(intent, Time.fixedDeltaTime);
             var result = _mover.Move(delta, _movement.WantsGroundStick);
             _movement.ApplyMoveResult(result);
+            if (result.IsGrounded && result.GroundCollider.TryGetComponent(out Spring spring))
+            {
+                _movement.LaunchBySpring(spring.LaunchHeight);
+            }
             RespawnIfFellOffMap();
             FaceVisual();
         }

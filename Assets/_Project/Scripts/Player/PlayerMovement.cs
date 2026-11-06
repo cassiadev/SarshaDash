@@ -59,6 +59,16 @@ namespace Game
             _coyoteTimer = _jumpBufferTimer = 0f;
         }
 
+        // 설계 7.5: 정확히 height칸 올라가는 속도로 튕긴다. 가로 속도는 그대로 둔다.
+        // 점프가 아니므로 끊지 않고, 남은 코요테 타임으로 점프가 발사 속도를 덮어쓰지 않게 비운다
+        public void LaunchBySpring(float height)
+        {
+            Velocity = new Vector2(Velocity.x, Mathf.Sqrt(2f * _settings.RiseGravity * height));
+            State = MovementState.Airborne;
+            _coyoteTimer = 0f;
+            _canCutJump = false;
+        }
+
         public void ApplyMoveResult(MoveResult result)
         {
             var velocity = Velocity;

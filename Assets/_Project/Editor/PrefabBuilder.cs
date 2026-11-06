@@ -9,6 +9,7 @@ namespace Game.EditorTools
     {
         public const string BlockFolder = "Assets/_Project/Prefabs/Blocks";
         public const string PlayerPath = "Assets/_Project/Prefabs/Player.prefab";
+        public const string SpringPath = "Assets/_Project/Prefabs/Spring.prefab";
         public const string SettingsPath = "Assets/_Project/Settings/DefaultMovementSettings.asset";
         const string ControlsPath = "Assets/_Project/Settings/GameControls.inputactions";
 
@@ -22,7 +23,18 @@ namespace Game.EditorTools
                 BuildWedge(name, outline);
             }
             BuildPlayer(LoadOrCreateSettings());
+            BuildSpring();
             AssetDatabase.SaveAssets();
+        }
+
+        // Composite에 합치지 않는다. 합치면 어느 충돌체가 스프링인지 알 수 없다(설계 5.5)
+        static void BuildSpring()
+        {
+            var root = new GameObject("Spring") { layer = LayerMask.NameToLayer("Ground") };
+            root.AddComponent<BoxCollider2D>().size = new Vector2(1f, 0.5f);
+            root.AddComponent<Spring>();
+            CreateCube("Visual", root.transform, new Vector3(1f, 0.5f, 1f), "Spring");
+            SaveAndDestroy(root, SpringPath);
         }
 
         // 2D 물리만 쓰므로 CreatePrimitive가 붙이는 3D 충돌체는 지운다

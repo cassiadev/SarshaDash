@@ -61,6 +61,8 @@ namespace Game.EditorTools
             spawn.position = SpawnPosition;
             var player = CreatePlayer(bounds, spawn);
             CreateCamera(player, bounds);
+            CreateSpring(153.5f, 10f);
+            CreateSpring(163.5f, 15f);
             PrefabBuilder.CreateCube("Finish", null, new Vector3(1f, 2f, 1f), "Finish").position = FinishPosition;
             EditorSceneManager.SaveScene(scene, ScenePath);
         }
@@ -137,7 +139,7 @@ namespace Game.EditorTools
             Wedge("SteepLow_R", 146, 0);
             Wedge("SteepHigh_R", 146, 1);
             Rect(147, 148, 0, 2);
-            // 구간 5 스프링 선반. 스프링은 Task 10에서 x 153(10칸)과 x 163(15칸)에 놓는다
+            // 구간 5 스프링 선반. 스프링은 Ground에 합치지 않고 WriteScene에서 따로 놓는다
             Rect(155, 161, 0, 9);
             Rect(165, 175, 0, 14);
             // 구간 7 낮은 통로의 천장, 구간 8 사격 벽
@@ -169,6 +171,16 @@ namespace Game.EditorTools
             // 프리팹 인스턴스를 코드로 바꾼 값은 이렇게 알려야 씬에 저장된다
             PrefabUtility.RecordPrefabInstancePropertyModifications(controller);
             return controller;
+        }
+
+        static void CreateSpring(float x, float launchHeight)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabBuilder.SpringPath);
+            var body = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            body.transform.position = new Vector3(x, 0.25f, 0f);
+            var spring = body.GetComponent<Spring>();
+            spring.Configure(launchHeight);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(spring);
         }
 
         // 씬 최상위에 두고 CameraFollow로 플레이어를 따라간다(설계 7.8). 처음 위치는 시작 지점 앞이고, Play하면 CameraFollow가 맞춘다
