@@ -31,6 +31,30 @@ namespace Game.Tests.PlayMode
             Assert.That(peakFeet - 0.5f, Is.EqualTo(10f).Within(0.1f));
         }
 
+        [UnityTest] // 설계 7.5: 내려찍기로 떨어져도 스프링이 우선이고 착지 경직이 없다
+        public IEnumerator GroundPoundOntoSpring_LaunchesWithoutStun()
+        {
+            TestWorld.CreateBox(new Rect(-10, -1, 20, 1));
+            TestWorld.CreateSpring(new Vector2(0, 0.25f), 10f);
+            var input = new FakeIntentSource { Next = new() { DownPressed = true } };
+            var player = TestWorld.CreatePlayer(new Vector2(0, 5), input);
+            var mover = player.GetComponent<KinematicMover>();
+            var peakFeet = float.MinValue;
+            var pounded = false;
+            for (var i = 0; i < 90; i++)
+            {
+                yield return new WaitForFixedUpdate();
+                pounded |= player.State == MovementState.GroundPoundFall;
+                Assert.That(player.State, Is.Not.EqualTo(MovementState.GroundPoundLand), $"step {i}");
+                if (pounded && player.Velocity.y > 0f)
+                {
+                    peakFeet = Mathf.Max(peakFeet, mover.Position.y - HalfHeight);
+                }
+            }
+            Assert.That(pounded, Is.True);
+            Assert.That(peakFeet - 0.5f, Is.EqualTo(10f).Within(0.1f));
+        }
+
         [UnityTest] // 설계 몸 테스트 8
         public IEnumerator RunningIntoSpringSide_IsBlockedWithoutLaunch()
         {

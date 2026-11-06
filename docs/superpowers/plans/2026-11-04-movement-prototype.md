@@ -1220,11 +1220,13 @@ Run: `tools/unity.sh test EditMode && tools/unity.sh test PlayMode` → Expected
 
 - [ ] **Step 5: 플레이로 확인한다**
 
-사용자: 구간 6의 14칸 선반 끝에서 내려찍기의 정지·낙하·착지 경직을 보고, 스프링 위로도 내려찍어 본다.
+사용자: 스프링 B(x 163)로 14칸 선반에 올라, 구간 6으로 뛰어내리며 아래 키(↓ 또는 S)를 눌러 내려찍기의 정지·낙하·착지 경직을 본다. 스프링 위로도 내려찍어 본다.
 
 - [ ] **Step 6: 마무리하고 커밋한다**
 
-과제: `DefaultMovementSettings`의 `groundPoundHoverTime`을 0.3으로 바꿔 느낌을 본다. 같은 값을 `MovementSettings.cs`의 시작 값에 넣으면 어느 테스트가 왜 실패하는지 확인하고 둘 다 되돌린다.
+과제 두 가지(1은 Unity, 2는 VS Code에서 게임 화면 보기와 테스트 돌리기):
+1. `DefaultMovementSettings`의 `groundPoundHoverTime`을 0.3으로 바꿔 느낌을 본다. 공중 정지 중에 ⌘⇧P로 멈춰 `unity command game_view --output-path Recordings/task11-hover.png`로 찍고 VS Code에서 연다. 끝나면 0.15로 되돌린다.
+2. Unity를 닫고 VS Code에서 `MovementSettings.cs`의 `groundPoundHoverTime` 시작 값을 0.3f로 바꿔 저장한 뒤, VS Code 터미널에서 `tools/unity.sh test EditMode`를 돌린다. 어느 테스트가 왜 실패하는지 확인하고 0.15f로 되돌린다. 에셋의 값은 그대로인데 테스트가 깨지는 이유도 생각해 본다(테스트는 코드의 시작 값으로 새 설정을 만든다).
 
 ```bash
 git add -A

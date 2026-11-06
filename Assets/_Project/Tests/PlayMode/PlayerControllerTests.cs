@@ -65,6 +65,20 @@ namespace Game.Tests.PlayMode
             Assert.Fail("30스텝 안에 천장에 닿지 않았다");
         }
 
+        [UnityTest] // 설계 몸 테스트 6
+        public IEnumerator GroundPoundAt30_DoesNotPassThroughThinFloor()
+        {
+            TestWorld.CreateBox(new Rect(-10, 0, 20, 1)); // 두께 1, 윗면 y 1
+            var input = new FakeIntentSource { Next = new() { DownPressed = true } };
+            var player = TestWorld.CreatePlayer(new Vector2(0, 10), input);
+            for (var i = 0; i < 80 && player.State != MovementState.GroundPoundLand; i++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.That(player.State, Is.EqualTo(MovementState.GroundPoundLand));
+            Assert.That(player.GetComponent<KinematicMover>().Position.y, Is.EqualTo(1.75f).Within(Tolerance));
+        }
+
         [Test] // 설계 6.5: 연결이 비어 있으면 에러 로그를 남기고 꺼진다
         public void MissingSettings_LogsErrorAndDisables()
         {

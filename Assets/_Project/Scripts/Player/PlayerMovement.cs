@@ -9,6 +9,8 @@ namespace Game
         readonly MovementSettings _settings;
         // 남은 시간(초). 0보다 크면 아직 유효하다(설계 7.3)
         float _coyoteTimer, _jumpBufferTimer;
+        // 내려찍기의 공중 정지와 착지 경직에 남은 시간(초). 그 단계에 들어갈 때마다 새로 정해서 다른 때는 쓰지 않는다
+        float _stateTimer;
         // 이번 점프를 아직 끊을 수 있는지. 뛸 때 켜고, 버튼이 떨어져 있는 걸 한 번 보면 끈다
         bool _canCutJump;
         // 이번 스텝 입력의 JumpHeld. 착지 스텝의 버퍼 점프는 입력을 받지 않는 ApplyMoveResult에서 시작해서 기억해 둔다
@@ -19,23 +21,31 @@ namespace Game
         public MovementState State { get; private set; } = MovementState.Airborne;
         public Vector2 Velocity { get; private set; }
         public int Facing { get; private set; } = 1;
-        // 내려찍기(Task 11)가 생기기 전까지는 늘 쏠 수 있다
-        public bool CanShoot => true;
+        public bool CanShoot => !IsGroundPounding;
         // 뛰는 스텝은 CalculateStep에서 이미 공중 상태가 되므로 "땅 상태이고 이번 스텝에 뛰지 않음"과 같다(설계 6.3)
-        public bool WantsGroundStick => State == MovementState.Grounded;
+        public bool WantsGroundStick => State is MovementState.Grounded or MovementState.GroundPoundLand;
+
+        bool IsGroundPounding =>
+            State is MovementState.GroundPoundHover or MovementState.GroundPoundFall or MovementState.GroundPoundLand;
 
         public Vector2 CalculateStep(PlayerIntent intent, float dt)
         {
-            if (intent.MoveX != 0)
-            {
-                Facing = intent.MoveX;
-            }
             _jumpHeld = intent.JumpHeld;
             _coyoteTimer -= dt;
             _jumpBufferTimer -= dt;
+            _stateTimer -= dt;
             if (intent.JumpPressed)
             {
                 _jumpBufferTimer = _settings.jumpBufferTime;
+            }
+            UpdateGroundPound(intent.DownPressed);
+            if (IsGroundPounding)
+            {
+                return Velocity * dt; // 내려찍기는 속도가 고정이라 평균을 낼 필요가 없다. 입력도 받지 않는다
+            }
+            if (intent.MoveX != 0)
+            {
+                Facing = intent.MoveX;
             }
             if ((State == MovementState.Grounded || _coyoteTimer > 0f) && _jumpBufferTimer > 0f)
             {
@@ -50,8 +60,7 @@ namespace Game
             return (previous + Velocity) * 0.5f * dt;
         }
 
-        // 맵 밖으로 떨어져 시작 지점으로 돌아갈 때 쓴다(설계 7.9). 타이머를 비워야 떨어지며 누른 점프가 시작 지점에서 튀어나오지 않는다.
-        // 내려찍기 타이머가 생기면(Task 11) 여기서 함께 비운다
+        // 맵 밖으로 떨어져 시작 지점으로 돌아갈 때 쓴다(설계 7.9). 타이머를 비워야 떨어지며 누른 점프가 시작 지점에서 튀어나오지 않는다
         public void ResetToAirborne()
         {
             Velocity = Vector2.zero;
@@ -71,6 +80,13 @@ namespace Game
 
         public void ApplyMoveResult(MoveResult result)
         {
+            if (State == MovementState.GroundPoundFall && result.IsGrounded)
+            {
+                State = MovementState.GroundPoundLand;
+                Velocity = Vector2.zero;
+                _stateTimer = _settings.groundPoundLandTime;
+                return;
+            }
             var velocity = Velocity;
             if ((result.HitWallRight && velocity.x > 0f) || (result.HitWallLeft && velocity.x < 0f))
             {
@@ -100,6 +116,27 @@ namespace Game
                 StartJump();
                 // 착지 전에 이미 뗐으면 바로 끊는다. 다음 스텝으로 미루면 그 스텝에 다시 눌렀을 때 끊기가 빠진다(Codex 리뷰)
                 CutJumpIfReleased();
+            }
+        }
+
+        // 설계 7.6: 공중에서 아래를 누르면 멈췄다가 고정 속도로 떨어진다. 착지 경직이 끝난 스텝은 일반 땅 상태로 진행해
+        // 그 스텝에 점프 버퍼까지 확인한다
+        void UpdateGroundPound(bool downPressed)
+        {
+            if (State == MovementState.Airborne && downPressed)
+            {
+                State = MovementState.GroundPoundHover;
+                Velocity = Vector2.zero;
+                _stateTimer = _settings.groundPoundHoverTime;
+            }
+            else if (State == MovementState.GroundPoundHover && _stateTimer <= 0f)
+            {
+                State = MovementState.GroundPoundFall;
+                Velocity = new Vector2(0f, -_settings.groundPoundFallSpeed);
+            }
+            else if (State == MovementState.GroundPoundLand && _stateTimer <= 0f)
+            {
+                State = MovementState.Grounded;
             }
         }
 
