@@ -10,6 +10,7 @@ namespace Game.EditorTools
         public const string BlockFolder = "Assets/_Project/Prefabs/Blocks";
         public const string PlayerPath = "Assets/_Project/Prefabs/Player.prefab";
         public const string SpringPath = "Assets/_Project/Prefabs/Spring.prefab";
+        public const string BulletPath = "Assets/_Project/Prefabs/Bullet.prefab";
         public const string SettingsPath = "Assets/_Project/Settings/DefaultMovementSettings.asset";
         const string ControlsPath = "Assets/_Project/Settings/GameControls.inputactions";
 
@@ -22,9 +23,19 @@ namespace Game.EditorTools
             {
                 BuildWedge(name, outline);
             }
+            BuildBullet();
             BuildPlayer(LoadOrCreateSettings());
             BuildSpring();
             AssetDatabase.SaveAssets();
+        }
+
+        // 벽 확인은 이동 경로 검사로 해서 충돌체가 없다(Bullet)
+        static void BuildBullet()
+        {
+            var root = new GameObject("Bullet") { layer = LayerMask.NameToLayer("Bullet") };
+            root.AddComponent<Bullet>().Configure(LayerMask.GetMask("Ground"));
+            CreatePrimitive(PrimitiveType.Sphere, "Visual", root.transform, Vector3.one * 0.25f, "Bullet");
+            SaveAndDestroy(root, BulletPath);
         }
 
         // Composite에 합치지 않는다. 합치면 어느 충돌체가 스프링인지 알 수 없다(설계 5.5)
@@ -37,16 +48,19 @@ namespace Game.EditorTools
             SaveAndDestroy(root, SpringPath);
         }
 
-        // 2D 물리만 쓰므로 CreatePrimitive가 붙이는 3D 충돌체는 지운다
-        internal static Transform CreateCube(string name, Transform parent, Vector3 size, string materialName)
+        internal static Transform CreateCube(string name, Transform parent, Vector3 size, string materialName) =>
+            CreatePrimitive(PrimitiveType.Cube, name, parent, size, materialName);
+
+        // 2D 물리만 쓰므로 GameObject.CreatePrimitive가 붙이는 3D 충돌체는 지운다
+        static Transform CreatePrimitive(PrimitiveType type, string name, Transform parent, Vector3 size, string materialName)
         {
-            var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            Object.DestroyImmediate(cube.GetComponent<Collider>());
-            cube.name = name;
-            cube.transform.SetParent(parent, false);
-            cube.transform.localScale = size;
-            cube.GetComponent<MeshRenderer>().sharedMaterial = PlaceholderArtGenerator.LoadMaterial(materialName);
-            return cube.transform;
+            var shape = GameObject.CreatePrimitive(type);
+            Object.DestroyImmediate(shape.GetComponent<Collider>());
+            shape.name = name;
+            shape.transform.SetParent(parent, false);
+            shape.transform.localScale = size;
+            shape.GetComponent<MeshRenderer>().sharedMaterial = PlaceholderArtGenerator.LoadMaterial(materialName);
+            return shape.transform;
         }
 
         // 1칸 상자. 맵에서는 루트의 Scale을 늘려 큰 직사각형을 만든다
@@ -81,6 +95,7 @@ namespace Game.EditorTools
             root.AddComponent<KinematicMover>().Configure(LayerMask.GetMask("Ground"), settings.maxSlopeAngle);
             root.AddComponent<PlayerInputReader>().Configure(AssetDatabase.LoadAssetAtPath<InputActionAsset>(ControlsPath));
             root.AddComponent<PlayerController>().Configure(settings, null, null);
+            root.GetComponent<PlayerShooter>().Configure(AssetDatabase.LoadAssetAtPath<Bullet>(BulletPath), LayerMask.GetMask("Ground"));
             // 방향을 바꿀 때 이 Visual을 y축으로 돌린다(PlayerController)
             var visual = new GameObject("Visual").transform;
             visual.SetParent(root.transform, false);

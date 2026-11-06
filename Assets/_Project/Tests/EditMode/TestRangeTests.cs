@@ -34,6 +34,18 @@ namespace Game.Tests.EditMode
             Assert.That(input.FindProperty("_controls").objectReferenceValue, Is.Not.Null);
         }
 
+        [Test] // 설계 6.5: PlayerShooter와 총알 프리팹의 연결이 비면 Play했을 때 쏘지 못한다
+        public void TestRange_PlayerShooterIsLinked()
+        {
+            var ground = LayerMask.GetMask("Ground");
+            var shooter = new SerializedObject(FindSingle<PlayerController>().GetComponent<PlayerShooter>());
+            Assert.That(shooter.FindProperty("_groundMask").intValue, Is.EqualTo(ground));
+            var prefab = (Bullet)shooter.FindProperty("_bulletPrefab").objectReferenceValue;
+            Assert.That(prefab, Is.Not.Null);
+            Assert.That(prefab.gameObject.layer, Is.EqualTo(LayerMask.NameToLayer("Bullet")));
+            Assert.That(new SerializedObject(prefab).FindProperty("_groundMask").intValue, Is.EqualTo(ground));
+        }
+
         [Test] // 설계 5.5: 블록 조각을 하나의 모양으로 합쳐야 조각 사이 이음새에 걸리지 않는다
         public void TestRange_GroundUsesMergedComposite()
         {

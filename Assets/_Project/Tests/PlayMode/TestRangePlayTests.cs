@@ -16,6 +16,7 @@ namespace Game.Tests.PlayMode
         const string ScenePath = "Assets/_Project/Scenes/TestRange.unity";
 
         Scene _scene;
+        float _bulletReach;
 
         // 실패해도 씬을 내린다. 남아 있으면 다른 테스트의 몸이 이 씬의 바닥에 부딪힌다
         [UnityTearDown]
@@ -85,6 +86,35 @@ namespace Game.Tests.PlayMode
             var half = CameraMath.CalculateViewHalfExtents(22.5f, camera.aspect);
             Assert.That(Mathf.Abs(player.transform.position.x - camera.transform.position.x), Is.LessThanOrEqualTo(half.x));
             Assert.That(Mathf.Abs(player.transform.position.y - camera.transform.position.y), Is.LessThanOrEqualTo(half.y));
+        }
+
+        // 설계 10장 구간 8: 통로 끝에서 쏘면 벽 앞에서 사라지고, 가까이 가면 벽에 닿는다. 실제 씬과 Bullet.prefab으로 쏜다
+        [UnityTest]
+        public IEnumerator TestRange_BulletReachesSection8WallOnlyFromClose()
+        {
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(ScenePath, new LoadSceneParameters(LoadSceneMode.Additive));
+            _scene = SceneManager.GetSceneByPath(ScenePath);
+            var player = FindInScene<PlayerController>();
+            yield return MeasureBulletReach(player, 205.5f);
+            Assert.That(_bulletReach, Is.LessThan(224f), "통로 끝에서는 벽(x 225)에 닿지 않는다");
+            yield return MeasureBulletReach(player, 207.5f);
+            Assert.That(_bulletReach, Is.InRange(224f, 225f), "가까이 가면 벽 면까지 가서 사라진다");
+        }
+
+        // 한 발을 쏘고 사라질 때까지 총알이 간 가장 먼 x를 잰다
+        IEnumerator MeasureBulletReach(PlayerController player, float x)
+        {
+            var input = new FakeIntentSource { Next = new() { FireHeld = true } };
+            player.GetComponent<KinematicMover>().Teleport(new Vector2(x, 0.75f));
+            player.SetIntentSource(input);
+            yield return new WaitForFixedUpdate();
+            input.Next = default;
+            var body = Object.FindAnyObjectByType<Bullet>().GetComponent<Rigidbody2D>();
+            for (var i = 0; i < 30 && body != null; i++)
+            {
+                _bulletReach = body.position.x;
+                yield return new WaitForFixedUpdate();
+            }
         }
 
         static void AssertViewInside(Camera camera, Rect bounds, Vector2 half)

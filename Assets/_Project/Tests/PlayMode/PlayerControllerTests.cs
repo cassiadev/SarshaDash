@@ -88,6 +88,7 @@ namespace Game.Tests.PlayMode
             var controller = body.AddComponent<PlayerController>();
             controller.Configure(null, bounds, bounds.transform);
             controller.SetIntentSource(new FakeIntentSource());
+            body.GetComponent<PlayerShooter>().Configure(TestWorld.CreateBulletTemplate(), LayerMask.GetMask("Ground"));
             body.SetActive(true);
             Assert.That(controller.enabled, Is.False);
         }

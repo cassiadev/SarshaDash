@@ -1282,14 +1282,18 @@ public IEnumerator ShootingWhileTouchingWall_CreatesNoBullet()
 
 | 테스트 | 준비와 진행 | 확인 |
 |---|---|---|
-| `Bullet_DisappearsWhenHittingWall`(테스트 10) | 3칸 앞에 벽, 한 발 쏜다 | 5스텝 안에 사라지고, 사라지기 전까지 x가 벽 면을 넘지 않는다 |
+| `Bullet_DisappearsWhenHittingWall`(테스트 10) | x 3.2에 두께 0.1인 벽, 한 발 쏜다(한 스텝에 0.8칸 가서 끝점만 보면 지나친다) | 5스텝 안에 사라지고, 사라지기 전까지 x가 벽 면을 넘지 않는다 |
 | `Bullet_DisappearsAfterLifetime`(테스트 10) | 벽 없이 한 발 쏜다 | 0.40초에는 있고 0.50초에는 없다 |
 | `HoldingFire_FiresImmediatelyThenAbout0_15sApart`(설계 7.7) | 쏘기를 계속 누른다 | 총알 수가 0.10초 1발, 0.22초 2발, 0.38초 3발 |
 | `Bullet_DoesNotInheritPlayerSpeed`(설계 7.7) | 24로 대시하며 쏜다 | 총알이 한 스텝에 0.8칸(오차 0.01) 간다 |
-| `Bullet_GoesInFacingDirection` | 왼쪽을 보고 쏜다 | 총알의 x가 줄어든다 |
+| `Bullet_GoesInFacingDirection` | 왼쪽을 보고 쏜다 | 총구(왼쪽 0.6칸, 위 0.15칸)에서 나가 x가 줄어든다 |
+| `HoldingFire_KeepsAverageIntervalOf0_15s`(2026-11-06 추가) | `Tick`을 3.1초 동안(156번) 바로 부른다 | 21발. 넘친 시간을 버려 간격이 0.16초가 되면 20발이다 |
+| `HoldingFireDuringGroundPound_CreatesNoBullet`(2026-11-06 추가) | 공중에서 내려찍기를 시작하고 쏘기를 계속 누른다 | 총알이 없다 |
+| `MissingBulletPrefab_LogsErrorAndDoesNotFire`, `MissingGroundMask_LogsErrorAndDisablesBullet`(설계 6.5) | 연결을 비운다 | 에러 로그, 컴포넌트 꺼짐. 꺼진 뒤 `Tick`을 불러도 예외가 없다 |
+| `TestRange_BulletReachesSection8WallOnlyFromClose`(설계 10장 구간 8, TestRangePlayTests) | 실제 씬에서 x 205.5와 207.5에서 한 발씩 쏜다 | 총알이 간 가장 먼 x가 224 미만, 그다음 224~225 |
 | `TestRange_PlayerShooterIsLinked`(TestRangeTests) | 씬 | PlayerShooter의 `_bulletPrefab`과 `_groundMask`가 채워져 있다 |
 
-내려찍기 중에 쏘지 못하는 것은 Task 11의 `CanShoot` 테스트가 맡는다.
+두뇌의 `CanShoot`은 Task 11의 테스트가 맡고, 컨트롤러가 그 값을 쓰는지는 위의 `HoldingFireDuringGroundPound_CreatesNoBullet`가 본다.
 
 - [ ] **Step 2: 테스트를 돌려 실패를 확인한다**
 
@@ -1300,6 +1304,7 @@ Run: `tools/unity.sh test EditMode && tools/unity.sh test PlayMode` → Expected
 - `PlayerShooter.Tick`: 남은 대기 시간이 0보다 크면 dt만큼 줄인다. `wantsToFire`이고 대기 시간이 0 이하이면 총구 = `origin` + (`_muzzleOffset.x` × facing, `_muzzleOffset.y`). `Physics2D.Linecast(origin, 총구, groundMask)`가 막혀 있으면 만들지 않는다. 아니면 복제 → `SetActive(true)` → `Launch(facing)` 하고 대기 시간에 `_fireInterval`을 더한다. 남은 시간을 이어 받아야 스텝 단위 반올림 때문에 간격이 0.16초로 늘어나지 않는다.
 - `Bullet.FixedUpdate`: 수명이 다하면 지운다. 이번 스텝 이동 거리(속도 × dt)를 `Physics2D.Raycast`로 검사해 닿으면 지우고, 아니면 자체 위치를 옮겨 `MovePosition`. `Awake`에서 Rigidbody2D를 Kinematic·Interpolate로 맞춘다.
 - `PlayerController.FixedUpdate`의 5번 뒤: `shooter.Tick(intent.FireHeld && movement.CanShoot, movement.Facing, mover.Position, dt)`(설계 6.4의 6번).
+- 연결 확인(설계 6.5): `PlayerShooter`는 `_bulletPrefab`이나 `_groundMask`가, `Bullet`은 `_groundMask`가 비면 에러 로그를 남기고 꺼진다. 꺼진 컴포넌트의 메서드도 불리므로 `Tick`은 꺼져 있으면 바로 돌아간다.
 - `Bullet.prefab`: 루트(레이어 Bullet)에 Rigidbody2D와 Bullet(Ground 마스크). 자식 `Visual`은 Sphere(지름 0.25, `Bullet` 재질, 3D 충돌체 없음). Player에 PlayerShooter(`Bullet.prefab`, Ground)를 붙인다.
 
 - [ ] **Step 4: 생성기를 실행하고 테스트를 돌린다**
@@ -1309,11 +1314,13 @@ Run: `tools/unity.sh test EditMode && tools/unity.sh test PlayMode` → Expected
 
 - [ ] **Step 5: 플레이로 확인한다**
 
-사용자: 구간 8의 통로 끝(벽까지 20칸)에서 쏘면 벽에 닿지 않고, 가까이 가면 닿는지 본다. 벽에 붙어 쏘면 총알이 나오지 않는지도 본다.
+사용자: Play 전에 Hierarchy의 `Player`를 선택해 Inspector의 Position을 X 205.5, Y 0.75로 바꾼다(구간 8의 통로 끝, 벽 면 x 225까지 19.5칸). 쏘기(X 또는 K)를 누르고 있으면 총알이 벽 1.3칸 앞(x 223.7)에서 사라진다. 오른쪽으로 두 칸쯤 가면 벽에 닿아 사라진다. 벽에 붙어 쏘면 총알이 나오지 않는다. 끝나면 ⌘Z로 Position을 되돌린다.
 
 - [ ] **Step 6: 마무리하고 커밋한다**
 
-과제: `Bullet.prefab`의 `_lifetime`을 0.6으로 바꾸면 통로 끝에서 벽까지 닿는지 확인하고 0.45로 되돌린다.
+과제 두 가지(1은 Unity, 2는 VS Code에서 게임 화면 보기):
+1. Project 창에서 `Assets/_Project/Prefabs/Bullet`을 선택해 Inspector의 `Lifetime`을 0.6으로 바꾸고, x 205.5에서 쏘면 벽까지 닿는지 확인한 뒤 0.45로 되돌린다.
+2. 시작 지점에서 서서 쏘기를 누른 채 ⌘⇧P로 멈추고 `unity command game_view --output-path Recordings/task12-stand.png`로 찍는다. ⌘⇧P로 풀고, 이번에는 오른쪽·대시·쏘기를 함께 누른 채 같은 방법으로 `Recordings/task12-dash.png`를 찍는다. VS Code에서 두 장을 나란히 열어 총알 사이 간격을 비교하고 왜 다른지 생각해 본다. 서서 쏘면 약 6칸(40 × 0.15), 대시하면 약 2.4칸((40 - 24) × 0.15)이다. 쏘는 사이에 캐릭터도 앞으로 가기 때문이다.
 
 ```bash
 git add -A

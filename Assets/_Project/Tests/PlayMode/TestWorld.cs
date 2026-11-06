@@ -83,9 +83,20 @@ namespace Game.Tests.PlayMode
             var controller = body.AddComponent<PlayerController>();
             controller.Configure(Track(ScriptableObject.CreateInstance<MovementSettings>()), bounds, spawnPoint);
             controller.SetIntentSource(input);
+            body.GetComponent<PlayerShooter>().Configure(CreateBulletTemplate(), LayerMask.GetMask("Ground"));
             body.SetActive(true);
             Physics2D.SyncTransforms();
             return controller;
+        }
+
+        // 비활성 총알 템플릿. PlayerShooter는 복제한 뒤 켠다. 꺼져 있어서 FindObjectsByType에는 잡히지 않는다
+        public static Bullet CreateBulletTemplate()
+        {
+            var holder = Track(new GameObject("BulletTemplate") { layer = LayerMask.NameToLayer("Bullet") });
+            holder.SetActive(false);
+            var bullet = holder.AddComponent<Bullet>();
+            bullet.Configure(LayerMask.GetMask("Ground"));
+            return bullet;
         }
 
         // 비활성 상태로 만든다. 설정을 마친 뒤 켜야 Awake의 연결 검사가 설정보다 먼저 돌지 않는다
@@ -110,6 +121,11 @@ namespace Game.Tests.PlayMode
         // 바로 지운다. 다음 테스트가 지난 테스트의 충돌체에 부딪히지 않게 하기 위해서다
         public static void DestroyAll()
         {
+            // 쏜 총알은 복제본이라 Created에 없다
+            foreach (var bullet in Object.FindObjectsByType<Bullet>(FindObjectsSortMode.None))
+            {
+                Object.DestroyImmediate(bullet.gameObject);
+            }
             foreach (var created in Created)
             {
                 if (created != null)

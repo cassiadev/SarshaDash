@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Game
 {
     // 물리 스텝마다 입력 → 두뇌 → 몸을 잇는다(설계 6.4). 맵 밖으로 떨어지면 시작 지점으로 돌려보낸다(설계 7.9)
-    [RequireComponent(typeof(KinematicMover))]
+    [RequireComponent(typeof(KinematicMover), typeof(PlayerShooter))]
     public class PlayerController : MonoBehaviour
     {
         [SerializeField] MovementSettings _settings;
@@ -13,6 +13,7 @@ namespace Game
         [SerializeField] float _respawnDepth = 5f;
 
         KinematicMover _mover;
+        PlayerShooter _shooter;
         BoxCollider2D _collider;
         IPlayerIntentSource _intentSource;
         PlayerMovement _movement;
@@ -41,6 +42,7 @@ namespace Game
         void Awake()
         {
             _mover = GetComponent<KinematicMover>();
+            _shooter = GetComponent<PlayerShooter>();
             _collider = GetComponent<BoxCollider2D>();
             // 에디터의 GetComponent는 없는 컴포넌트 자리에 가짜 null을 돌려준다.
             // 인터페이스 칸의 null 검사로는 그걸 못 걸러서 TryGetComponent를 쓴다
@@ -75,6 +77,7 @@ namespace Game
             {
                 _movement.LaunchBySpring(spring.LaunchHeight);
             }
+            _shooter.Tick(intent.FireHeld && _movement.CanShoot, _movement.Facing, _mover.Position, Time.fixedDeltaTime);
             RespawnIfFellOffMap();
             FaceVisual();
         }
