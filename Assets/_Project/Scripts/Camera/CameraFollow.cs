@@ -45,7 +45,14 @@ namespace Game
 
         void OnEnable() => _target.Respawned += SnapToTarget;
 
-        void OnDisable() => _target.Respawned -= SnapToTarget;
+        // Awake에서 연결이 비어 꺼질 때도 불리므로 _target을 확인한다
+        void OnDisable()
+        {
+            if (_target != null)
+            {
+                _target.Respawned -= SnapToTarget;
+            }
+        }
 
         void Start() => SnapToTarget();
 
