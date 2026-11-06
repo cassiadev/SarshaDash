@@ -1031,6 +1031,7 @@ public void Lookahead_IsThreeWhenWalkingAndSixWhenDashing()
 | `ViewHalfExtents_FollowAspectRatio`(Review Focus 3) | (22.5, 16/9)와 (22.5, 1.6) | (20, 11.25)와 (18, 11.25) |
 | `DistanceForViewHeight_MatchesFov` | (22.5, 30°) | 41.99(오차 0.01) |
 | `TestRange_CameraFollowsPlayer`(TestRangeTests) | 씬의 Main Camera | 부모가 없고 CameraFollow의 `_target`·`_levelBounds`가 채워져 있다 |
+| `TestRange_RespawnKeepsPlayerOnScreen`(PlayMode, Codex 리뷰) | 구덩이(x 100)에 떨어져 시작 지점으로 돌아온다 | 부활 다음 프레임에 캐릭터가 화면 안에 있다 |
 
 - [ ] **Step 2: 테스트를 돌려 실패를 확인한다**
 
@@ -1040,6 +1041,7 @@ Run: `tools/unity.sh test EditMode` → Expected: 컴파일 실패(`CameraMath`�
 
 - `CameraFollow.LateUpdate`: 목표의 화면 위치(보간된 `transform.position`)를 쓴다. 앞보기는 `Mathf.SmoothDamp`로 0.4초에 걸쳐 바꾸고, x는 0.15초, y는 0.2초로 따라간다. 땅에서는 기준 높이 = 플레이어 y, 공중에서는 `CalculateAirBaseline`.
 - 평면에서 보이는 반 크기는 `CalculateViewHalfExtents(_viewHeight, camera.aspect)`로 구해 경계에 맞춘다. 카메라 z는 매 프레임 `-CalculateDistanceForViewHeight(_viewHeight, camera.fieldOfView)`로 맞춘다. 시야각을 바꿔도 보이는 세로 칸 수가 그대로가 되게 하기 위해서다.
+- 부활하면 카메라도 따라가지 않고 바로 옮겨 온다. `PlayerController`의 `Respawned` 이벤트를 받아 앞보기와 따라가기 속도를 비운다(Codex 리뷰).
 - 연결이 비어 있으면 에러 로그 + `enabled = false`.
 - `TestRangeBuilder`: 카메라를 씬 최상위로 옮기고 CameraFollow를 붙여 연결한다. 카메라 거리 계산은 `CameraMath.CalculateDistanceForViewHeight(CameraViewHeight, CameraFieldOfView)`로 바꾼다. Task 6의 `TestRange_CameraAndLightAreSetUp`은 "부모가 Player"를 "부모 없음"으로 바꾸고, 기대 거리도 같은 함수로 구한다.
 
@@ -1052,6 +1054,8 @@ Run: `tools/unity.sh test EditMode && tools/unity.sh test PlayMode` → Expected
 
 사용자와 함께 Game 창 1920×1080에서 Main Camera의 Field of View를 25°, 30°, 40°로 바꿔 가며 구간 2~4를 걷기·대시·점프로 지나 본다. 작을수록 평평하고 클수록 깊이감이 크다. 보이는 세로 칸 수는 22.5로 그대로다. 고른 값은 `TestRangeBuilder.CameraFieldOfView`에 넣고, 이유를 그 줄 주석과 이 Step 아래에 적은 뒤 씬을 다시 만든다. 씬과 테스트가 이 값 하나를 함께 쓰므로 어떤 값을 골라도 테스트는 그대로 통과한다.
 
+결정(2026-11-06): 사용자가 25°·30°·40°를 비교해 시작 값과 같은 30°로 정했다. 값이 그대로라 씬은 다시 만들지 않았다.
+
 미세한 떨림이 보이면 캐릭터의 Interpolate와 LateUpdate 카메라부터 확인한다. 그래도 남으면 고정 시간 간격 1/60초가 방법이지만, 모든 테스트의 스텝 계산이 바뀌므로 바로 바꾸지 않고 사용자와 따로 정한다.
 
 - [ ] **Step 6: 플레이로 확인한다**
@@ -1060,7 +1064,9 @@ Run: `tools/unity.sh test EditMode && tools/unity.sh test PlayMode` → Expected
 
 - [ ] **Step 7: 마무리하고 커밋한다**
 
-과제: Main Camera의 `_maxLookahead`를 6에서 3으로 바꿔 대시할 때의 느낌을 비교하고 되돌린다.
+과제 두 가지(1은 Unity, 2는 VS Code에서 게임 화면 보기):
+1. Main Camera의 `_maxLookahead`를 6에서 3으로 바꿔 대시할 때의 느낌을 비교한다. Play 중에 바꾼 씬 오브젝트 값은 Play를 끄면 저절로 돌아간다.
+2. Step 5의 시야각 비교를 사진으로 남긴다. Game 창을 1920×1080으로 두고 구간 3의 높이 4 벽(x 83) 앞에 선다. Main Camera의 Field of View를 25·30·40으로 바꿀 때마다 `unity command game_view --output-path Recordings/task9-fov<값>.png`로 찍는다. 세 장을 나란히 열어 블록 옆면이 보이는 정도(깊이감)를 비교한다. 거리는 CameraFollow가 시야각에 맞춰 매 프레임 다시 구하므로, 세 장 모두 세로 22.5칸이 보여야 한다.
 
 ```bash
 git add -A

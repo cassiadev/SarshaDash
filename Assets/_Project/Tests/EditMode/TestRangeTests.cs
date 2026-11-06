@@ -81,12 +81,23 @@ namespace Game.Tests.EditMode
             var camera = FindSingle<Camera>();
             Assert.That(camera.orthographic, Is.False);
             Assert.That(camera.fieldOfView, Is.EqualTo(TestRangeBuilder.CameraFieldOfView).Within(0.001f));
-            Assert.That(camera.transform.parent.GetComponent<PlayerController>(), Is.Not.Null);
-            var halfAngle = TestRangeBuilder.CameraFieldOfView * 0.5f * Mathf.Deg2Rad;
-            var distance = TestRangeBuilder.CameraViewHeight * 0.5f / Mathf.Tan(halfAngle);
-            Assert.That(camera.transform.localPosition.z, Is.EqualTo(-distance).Within(0.1f));
+            Assert.That(camera.transform.parent, Is.Null);
+            var distance = CameraMath.CalculateDistanceForViewHeight(TestRangeBuilder.CameraViewHeight, TestRangeBuilder.CameraFieldOfView);
+            Assert.That(camera.transform.position.z, Is.EqualTo(-distance).Within(0.1f));
             var shadowedSuns = FindAll<Light>().Count(l => l.type == LightType.Directional && l.shadows != LightShadows.None);
             Assert.That(shadowedSuns, Is.EqualTo(1));
+        }
+
+        [Test] // 설계 7.8: 카메라는 플레이어 자식이 아니라 CameraFollow로 따라간다
+        public void TestRange_CameraFollowsPlayer()
+        {
+            var follow = FindSingle<CameraFollow>();
+            Assert.That(follow.transform.parent, Is.Null);
+            var serialized = new SerializedObject(follow);
+            Assert.That(serialized.FindProperty("_target").objectReferenceValue, Is.Not.Null);
+            Assert.That(serialized.FindProperty("_levelBounds").objectReferenceValue, Is.Not.Null);
+            // 보이는 세로 칸 수는 생성기 상수와 같아야 한다. 다르면 Play 중 거리가 생성기가 놓은 거리와 어긋난다
+            Assert.That(serialized.FindProperty("_viewHeight").floatValue, Is.EqualTo(TestRangeBuilder.CameraViewHeight));
         }
 
         static void AssertGround(float x, float y, bool expected)

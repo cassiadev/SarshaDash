@@ -8,7 +8,7 @@ namespace Game.EditorTools
     // 테스트 맵 TestRange 씬(설계 10장)을 코드로 만든다. 배치표를 고친 뒤 다시 실행하면 씬을 새로 만든다
     public static class TestRangeBuilder
     {
-        public const float CameraFieldOfView = 30f;  // 세로 시야각. Task 9에서 비교해 고른 값을 여기에 넣는다
+        public const float CameraFieldOfView = 30f;  // 세로 시야각. Task 9에서 25·30·40을 비교해 사용자가 30으로 정했다(2026-11-06)
         public const float CameraViewHeight = 22.5f; // 놀이 평면에서 보이는 세로 칸 수(설계 5.2)
         public const string ScenePath = "Assets/_Project/Scenes/TestRange.unity";
 
@@ -60,7 +60,7 @@ namespace Game.EditorTools
             var spawn = new GameObject("SpawnPoint").transform;
             spawn.position = SpawnPosition;
             var player = CreatePlayer(bounds, spawn);
-            CreateCamera(player.transform);
+            CreateCamera(player, bounds);
             PrefabBuilder.CreateCube("Finish", null, new Vector3(1f, 2f, 1f), "Finish").position = FinishPosition;
             EditorSceneManager.SaveScene(scene, ScenePath);
         }
@@ -171,8 +171,8 @@ namespace Game.EditorTools
             return controller;
         }
 
-        // Task 9에서 따라가는 카메라로 바꾸기 전까지는 Player의 자식으로 둔다
-        static void CreateCamera(Transform player)
+        // 씬 최상위에 두고 CameraFollow로 플레이어를 따라간다(설계 7.8). 처음 위치는 시작 지점 앞이고, Play하면 CameraFollow가 맞춘다
+        static void CreateCamera(PlayerController player, LevelBounds bounds)
         {
             var holder = new GameObject("Main Camera") { tag = "MainCamera" };
             holder.AddComponent<AudioListener>();
@@ -182,12 +182,10 @@ namespace Game.EditorTools
             camera.clearFlags = CameraClearFlags.SolidColor;
             ColorUtility.TryParseHtmlString("#1B1F2B", out var background);
             camera.backgroundColor = background;
-            holder.transform.SetParent(player, false);
-            holder.transform.localPosition = new Vector3(0f, 0f, -CalculateCameraDistance());
+            // 시야각을 바꿔도 거리가 따라오게 계산한다(30°면 41.99)
+            var distance = CameraMath.CalculateDistanceForViewHeight(CameraViewHeight, CameraFieldOfView);
+            holder.transform.position = new Vector3(SpawnPosition.x, SpawnPosition.y, -distance);
+            holder.AddComponent<CameraFollow>().Configure(player, bounds);
         }
-
-        // 놀이 평면(z = 0)에서 세로 CameraViewHeight칸이 보이는 거리(30°면 41.99). 시야각을 바꿔도 따라오게 계산한다
-        static float CalculateCameraDistance() =>
-            CameraViewHeight * 0.5f / Mathf.Tan(CameraFieldOfView * 0.5f * Mathf.Deg2Rad);
     }
 }

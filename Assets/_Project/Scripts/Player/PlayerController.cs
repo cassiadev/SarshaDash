@@ -25,6 +25,9 @@ namespace Game
         public MovementState State => _movement?.State ?? MovementState.Airborne;
         public MovementSettings Settings => _settings;
 
+        // 맵 밖으로 떨어져 시작 지점으로 돌아온 순간 알린다
+        public event System.Action Respawned;
+
         public void Configure(MovementSettings settings, LevelBounds levelBounds, Transform spawnPoint)
         {
             _settings = settings;
@@ -79,6 +82,7 @@ namespace Game
             {
                 _mover.Teleport(_spawnPoint.position);
                 _movement.ResetToAirborne();
+                Respawned?.Invoke();
             }
         }
 
