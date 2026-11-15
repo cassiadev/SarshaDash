@@ -149,7 +149,7 @@
 │  ├─ Scenes/             TestRange
 │  ├─ Art/Placeholder/    임시 재질과 쐐기 메시
 │  └─ Tests/
-│     ├─ EditMode/        두뇌 테스트 (어셈블리: Game.Tests.EditMode)
+│     ├─ EditMode/        PlayerMovement 테스트 (어셈블리: Game.Tests.EditMode)
 │     └─ PlayMode/        몸 테스트 (어셈블리: Game.Tests.PlayMode)
 └─ docs/superpowers/
    ├─ specs/              설계 문서
@@ -164,7 +164,7 @@
 | `IPlayerIntentSource` | 인터페이스 | `PlayerIntent ConsumeIntent()` 하나만 있다. 테스트에서 가짜 입력으로 바꿔 끼우기 위한 자리 | 없음 |
 | `PlayerInputReader` | MonoBehaviour | Input System에서 입력을 읽는다. Update에서 누른 순간을 모아 두었다가 `ConsumeIntent()` 때 한 번에 넘기고 비운다 | Input System |
 | `MovementSettings` | ScriptableObject | 움직임 숫자 모음(7.1). 실행 중에도 Inspector에서 바꿀 수 있다 | 없음 |
-| `PlayerMovement` | 일반 C# 클래스 | **두뇌.** 상태와 속도를 계산한다(아래 6.3) | MovementSettings |
+| `PlayerMovement` | 일반 C# 클래스 | 상태와 속도를 계산한다(아래 6.3) | MovementSettings |
 | `KinematicMover` | MonoBehaviour | **몸.** `Move(delta, stickToGround)`로 실제로 움직이고 `MoveResult`를 돌려준다. `Teleport(position)`. 적도 재사용할 수 있게 플레이어에 대해서는 모른다 | Rigidbody2D, BoxCollider2D |
 | `MoveResult` | 구조체 | `IsGrounded`, `GroundNormal`, `GroundAngle`, `GroundCollider`, `HitWallLeft`, `HitWallRight`, `HitCeiling` | 없음 |
 | `PlayerController` | MonoBehaviour | 위의 것들을 연결한다(6.4). 카메라용으로 `Velocity`, `IsGrounded`, `Facing`을 보여준다. 테스트용 `SetIntentSource(source)` | 위 전부, PlayerShooter, LevelBounds, 시작 지점 Transform |
@@ -174,7 +174,7 @@
 | `CameraFollow` | MonoBehaviour | 앞보기, 공중 세로 여유 범위, 맵 경계 제한, 시야각에 맞춘 카메라 거리(7.8) | PlayerController, LevelBounds |
 | `LevelBounds` | MonoBehaviour | 맵의 가로·세로 경계. `Ground`의 합쳐진 충돌 모양 크기로 자동 계산한다 | CompositeCollider2D |
 
-### 6.3 두뇌(`PlayerMovement`)의 모양
+### 6.3 `PlayerMovement`의 모양
 
 - 상태(`MovementState`): `Grounded`, `Airborne`, `GroundPoundHover`, `GroundPoundFall`, `GroundPoundLand`
 - 메서드
@@ -393,7 +393,7 @@
 
 기능마다 테스트를 먼저 쓰고 실패하는 걸 확인한 다음, 코드를 짜서 통과시킨다.
 
-**두뇌 테스트 (EditMode, `PlayerMovement`)**: 화면 없이, 가짜 부딪힘 결과를 넣어 계산만 확인한다.
+**`PlayerMovement` 테스트 (EditMode)**: 화면 없이, 가짜 부딪힘 결과를 넣어 계산만 확인한다.
 
 시간은 0.02초 스텝 단위로 흐른다. 0.25초(12.5스텝)처럼 스텝으로 나누어떨어지지 않거나, 0.1초처럼 경계에 딱 걸려 소수점 오차로 한 스텝 어긋날 수 있는 시간은 경계 바로 앞뒤 스텝에서 확인한다(9·10번처럼).
 

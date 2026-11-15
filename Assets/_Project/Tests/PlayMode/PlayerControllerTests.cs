@@ -6,7 +6,7 @@ using UnityEngine.TestTools;
 
 namespace Game.Tests.PlayMode
 {
-    // 컨트롤러 테스트: 가짜 입력 → 두뇌 → 몸이 실제 물리 스텝으로 이어지는지 본다(설계 6.4)
+    // 컨트롤러 테스트: 가짜 입력 → PlayerMovement → KinematicMover가 실제 물리 스텝으로 이어지는지 본다(설계 6.4)
     public class PlayerControllerTests
     {
         const float Tolerance = 0.02f;

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Game.Tests.EditMode
 {
-    // 두뇌의 내려찍기 테스트(설계 7.6). 공중(높이 10)에서 시작하고, 시간은 아래를 누른 스텝부터 센다
+    // PlayerMovement의 내려찍기 테스트(설계 7.6). 공중(높이 10)에서 시작하고, 시간은 아래를 누른 스텝부터 센다
     public class PlayerMovementGroundPoundTests
     {
         static readonly PlayerIntent Down = new() { DownPressed = true };
@@ -27,7 +27,7 @@ namespace Game.Tests.EditMode
         [TearDown]
         public void DestroySettings() => Object.DestroyImmediate(_settings);
 
-        [Test] // 설계 두뇌 테스트 12(경계 앞뒤 스텝에서 확인)
+        [Test] // 설계 PlayerMovement 테스트 12(경계 앞뒤 스텝에서 확인)
         public void GroundPound_HoversThenFallsAt30()
         {
             FakeBody.Step(_movement, _body, Down);
@@ -52,7 +52,7 @@ namespace Game.Tests.EditMode
             Assert.That(_body.Position.y, Is.EqualTo(height));
         }
 
-        [Test] // 설계 두뇌 테스트 13(경계 앞뒤 스텝에서 확인)
+        [Test] // 설계 PlayerMovement 테스트 13(경계 앞뒤 스텝에서 확인)
         public void GroundPoundLanding_BlocksMoveAndJumpUntil0_1s()
         {
             FallIntoLanding();

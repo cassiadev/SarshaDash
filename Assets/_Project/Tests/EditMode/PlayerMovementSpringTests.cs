@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Game.Tests.EditMode
 {
-    // 두뇌의 스프링 발사 테스트(설계 7.5). 숫자는 MovementSettings 시작 값 기준이다
+    // PlayerMovement의 스프링 발사 테스트(설계 7.5). 숫자는 MovementSettings 시작 값 기준이다
     public class PlayerMovementSpringTests
     {
         const float LaunchHeight = 10f;
@@ -23,14 +23,14 @@ namespace Game.Tests.EditMode
             _settings = ScriptableObject.CreateInstance<MovementSettings>();
             _movement = new PlayerMovement(_settings);
             _body = new FakeBody();
-            FakeBody.Step(_movement, _body, default); // 두뇌는 공중 상태로 시작하므로 한 스텝 떨어뜨려 땅에 세운다
+            FakeBody.Step(_movement, _body, default); // PlayerMovement는 공중 상태로 시작하므로 한 스텝 떨어뜨려 땅에 세운다
             Assert.That(_movement.State, Is.EqualTo(MovementState.Grounded));
         }
 
         [TearDown]
         public void DestroySettings() => Object.DestroyImmediate(_settings);
 
-        [Test] // 설계 두뇌 테스트 14
+        [Test] // 설계 PlayerMovement 테스트 14
         public void SpringLaunch_PeaksAtLaunchHeightEvenIfJumpReleased()
         {
             _movement.LaunchBySpring(LaunchHeight);

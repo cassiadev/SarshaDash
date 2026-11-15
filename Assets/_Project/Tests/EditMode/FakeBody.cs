@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Game.Tests.EditMode
 {
-    // 바닥 높이만 아는 가짜 몸. 두뇌 테스트에서 KinematicMover 대신 쓴다. Position은 발 위치다
+    // 바닥 높이만 아는 가짜 몸. PlayerMovement 테스트에서 KinematicMover 대신 쓴다. Position은 발 위치다
     public class FakeBody
     {
         const float StepTime = 0.02f;
@@ -30,7 +30,7 @@ namespace Game.Tests.EditMode
             return new MoveResult { IsGrounded = true, GroundNormal = Vector2.up };
         }
 
-        // 두뇌와 가짜 몸을 0.02초씩 steps번 진행하고 마지막 결과를 돌려준다
+        // PlayerMovement와 가짜 몸을 0.02초씩 steps번 진행하고 마지막 결과를 돌려준다
         public static MoveResult Step(PlayerMovement movement, FakeBody body, PlayerIntent intent, int steps = 1)
         {
             var result = default(MoveResult);

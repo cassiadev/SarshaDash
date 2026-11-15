@@ -148,7 +148,7 @@ namespace Game.Tests.PlayMode
 
         // 설계 몸 테스트 14의 한계(GPT 리뷰): 아주 짧게 누른 점프는 첫 스텝 상승량(약 0.25)이 대시로 45° 오르막을 오르는 양(0.48)보다
         // 작아 경사에 닿고 경사를 따라 올라간다. 평지와 같게 하려면 부딪힐 때 가로 이동을 줄여야 해서 대시 속도를 잃는다.
-        // 1단계는 속도를 지키는 쪽을 택했다(Task 13 손맛 다듬기에서 다시 정한다)
+        // 1단계는 속도를 지키는 쪽을 택했다(2026-11-15 직접 확인에서도 그대로 두었다)
         [UnityTest]
         public IEnumerator ShortHopWhileDashingUphill_RidesSlopeKeepingSpeed()
         {

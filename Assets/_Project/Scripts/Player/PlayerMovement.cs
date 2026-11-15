@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Game
 {
-    // 두뇌: 입력과 부딪힘 결과로 상태와 속도를 정하고, 이번 스텝의 이동량을 돌려준다(설계 6.3·7장).
+    // 입력과 부딪힘 결과로 상태와 속도를 정하고, 이번 스텝의 이동량을 돌려준다(설계 6.3·7장).
     // Unity 물리를 모르는 일반 C# 클래스라 화면 없이 EditMode에서 테스트한다
     public class PlayerMovement
     {
@@ -110,7 +110,7 @@ namespace Game
                 _coyoteTimer = _settings.coyoteTime;
             }
             Velocity = velocity;
-            // 착지한 스텝에 바로 뛴다(설계 두뇌 테스트 10). 다음 스텝으로 미루면 누른 지 0.1초가 되어 버퍼 경계에 걸린다
+            // 착지한 스텝에 바로 뛴다(설계 PlayerMovement 테스트 10). 다음 스텝으로 미루면 누른 지 0.1초가 되어 버퍼 경계에 걸린다
             if (landed && _jumpBufferTimer > 0f)
             {
                 StartJump();

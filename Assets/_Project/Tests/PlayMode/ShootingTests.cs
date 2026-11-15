@@ -119,7 +119,7 @@ namespace Game.Tests.PlayMode
             Assert.That(body.position.y, Is.EqualTo(start.y));
         }
 
-        [UnityTest] // 설계 7.6: 두뇌의 CanShoot을 컨트롤러가 실제로 쓰는지 본다
+        [UnityTest] // 설계 7.6: PlayerMovement의 CanShoot을 컨트롤러가 실제로 쓰는지 본다
         public IEnumerator HoldingFireDuringGroundPound_CreatesNoBullet()
         {
             TestWorld.CreateBox(new Rect(-10, -1, 20, 1));

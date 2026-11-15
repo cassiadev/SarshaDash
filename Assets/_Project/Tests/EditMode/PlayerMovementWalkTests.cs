@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Game.Tests.EditMode
 {
-    // 두뇌(PlayerMovement)의 걷기·대시·낙하 테스트(설계 7.2·7.3).
+    // PlayerMovement의 걷기·대시·낙하 테스트(설계 7.2·7.3).
     // 화면 없이 가짜 몸(FakeBody)으로 0.02초 스텝을 진행한다. 숫자는 MovementSettings 시작 값 기준이다
     public class PlayerMovementWalkTests
     {
@@ -26,21 +26,21 @@ namespace Game.Tests.EditMode
         [TearDown]
         public void DestroySettings() => Object.DestroyImmediate(_settings);
 
-        [Test] // 설계 두뇌 테스트 1
+        [Test] // 설계 PlayerMovement 테스트 1
         public void HoldingRight_ReachesWalkSpeedIn0_3s()
         {
             FakeBody.Step(_movement, _body, Right, steps: 15);
             Assert.That(_movement.Velocity.x, Is.EqualTo(12f).Within(Tolerance));
         }
 
-        [Test] // 설계 두뇌 테스트 2
+        [Test] // 설계 PlayerMovement 테스트 2
         public void HoldingRightWithDash_ReachesDashSpeedIn0_6s()
         {
             FakeBody.Step(_movement, _body, RightDash, steps: 30);
             Assert.That(_movement.Velocity.x, Is.EqualTo(24f).Within(Tolerance));
         }
 
-        [Test] // 설계 두뇌 테스트 3(경계 앞뒤 스텝에서 확인)
+        [Test] // 설계 PlayerMovement 테스트 3(경계 앞뒤 스텝에서 확인)
         public void ReleasingDashAt24_SlowsTo12Between0_24And0_26s()
         {
             FakeBody.Step(_movement, _body, RightDash, steps: 30);
@@ -50,7 +50,7 @@ namespace Game.Tests.EditMode
             Assert.That(_movement.Velocity.x, Is.EqualTo(12f).Within(Tolerance));
         }
 
-        [Test] // 설계 두뇌 테스트 4(경계 앞뒤 스텝에서 확인)
+        [Test] // 설계 PlayerMovement 테스트 4(경계 앞뒤 스텝에서 확인)
         public void ReleasingInputAt12_StopsBetween0_24And0_26s()
         {
             FakeBody.Step(_movement, _body, Right, steps: 15);
@@ -60,7 +60,7 @@ namespace Game.Tests.EditMode
             Assert.That(_movement.Velocity.x, Is.EqualTo(0f).Within(Tolerance));
         }
 
-        [Test] // 설계 두뇌 테스트 5
+        [Test] // 설계 PlayerMovement 테스트 5
         public void OppositeInput_SlowsThreeTimesFasterThanNoInput()
         {
             var (turning, turningBody) = CreateGroundedMovement(new FakeBody());
@@ -72,7 +72,7 @@ namespace Game.Tests.EditMode
             Assert.That(opposite, Is.EqualTo(3f * released).Within(Tolerance));
         }
 
-        [Test] // 설계 두뇌 테스트 6
+        [Test] // 설계 PlayerMovement 테스트 6
         public void InAirAboveMaxSpeed_HoldingSameDirection_KeepsSpeed()
         {
             var (movement, body) = CreateGroundedMovement(new FakeBody(edgeX: 10f));
@@ -83,7 +83,7 @@ namespace Game.Tests.EditMode
             Assert.That(movement.Velocity.x, Is.EqualTo(24f).Within(Tolerance));
         }
 
-        [Test] // 설계 두뇌 테스트 11
+        [Test] // 설계 PlayerMovement 테스트 11
         public void FallSpeed_NeverExceeds22()
         {
             var movement = new PlayerMovement(_settings);
@@ -96,7 +96,7 @@ namespace Game.Tests.EditMode
             Assert.That(movement.Velocity.y, Is.EqualTo(-22f).Within(Tolerance));
         }
 
-        [Test] // 설계 두뇌 테스트 15의 벽 부분
+        [Test] // 설계 PlayerMovement 테스트 15의 벽 부분
         public void HitWallRight_ZeroesRightwardSpeed()
         {
             FakeBody.Step(_movement, _body, Right, steps: 15);
@@ -162,7 +162,7 @@ namespace Game.Tests.EditMode
             Assert.That(_movement.Velocity, Is.EqualTo(Vector2.zero));
         }
 
-        // 두뇌는 공중 상태로 시작하므로, 빈 입력으로 한 스텝 떨어뜨려 땅에 세운다
+        // PlayerMovement는 공중 상태로 시작하므로, 빈 입력으로 한 스텝 떨어뜨려 땅에 세운다
         (PlayerMovement, FakeBody) CreateGroundedMovement(FakeBody body)
         {
             var movement = new PlayerMovement(_settings);

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Game
 {
-    // 물리 스텝마다 입력 → 두뇌 → 몸을 잇는다(설계 6.4). 맵 밖으로 떨어지면 시작 지점으로 돌려보낸다(설계 7.9)
+    // 물리 스텝마다 입력 → PlayerMovement → KinematicMover를 잇는다(설계 6.4). 맵 밖으로 떨어지면 시작 지점으로 돌려보낸다(설계 7.9)
     [RequireComponent(typeof(KinematicMover), typeof(PlayerShooter))]
     public class PlayerController : MonoBehaviour
     {

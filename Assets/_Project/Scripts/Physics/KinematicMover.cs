@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Game
 {
-    // 몸: 두뇌가 정한 이동량만큼 실제로 움직인다. 2D 물리는 "어디에 부딪히나" 확인하는 데만 쓴다(설계 8장).
+    // 몸: 넘겨받은 이동량만큼 실제로 움직인다. 2D 물리는 "어디에 부딪히나" 확인하는 데만 쓴다(설계 8장).
     // 플레이어에 대해서는 모른다. 나중에 적도 같은 몸을 쓸 수 있게 하기 위해서다
     [RequireComponent(typeof(Rigidbody2D), typeof(BoxCollider2D))]
     public class KinematicMover : MonoBehaviour

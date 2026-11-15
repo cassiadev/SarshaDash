@@ -64,6 +64,19 @@ namespace Game.Tests.EditMode
             }
         }
 
+        // 설계 5.5: 손으로 놓은 조각이 Ground 밖에 있으면 혼자서도 밟히기는 하지만 바닥 모양에 합쳐지지 않고,
+        // 맵 범위(LevelBounds)에도 들어가지 않는다(2026-11-15 실제로 있었다)
+        [Test]
+        public void TestRange_EveryMergedPieceIsUnderGround()
+        {
+            var composite = FindSingle<CompositeCollider2D>();
+            var pieces = FindAll<Collider2D>().Where(c => c.compositeOperation != Collider2D.CompositeOperation.None);
+            foreach (var piece in pieces)
+            {
+                Assert.That(piece.GetComponentInParent<CompositeCollider2D>(), Is.EqualTo(composite), $"{piece.name} {piece.transform.position}");
+            }
+        }
+
         // 설계 10장 배치표의 구간 3·7·8을 칸 가운데 점으로 확인한다.
         // 합친 모양은 다시 만들지 않는다. 게임은 씬에 저장된 모양을 그대로 쓰므로, 저장된 모양이 배치와 맞는지 봐야 한다
         [Test]

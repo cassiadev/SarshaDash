@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Game.Tests.EditMode
 {
-    // 두뇌(PlayerMovement)의 점프 테스트(설계 7.3): 점프 시작, 점프 끊기, 코요테 타임, 점프 버퍼, 천장.
+    // PlayerMovement의 점프 테스트(설계 7.3): 점프 시작, 점프 끊기, 코요테 타임, 점프 버퍼, 천장.
     // 높이는 가짜 몸의 발 높이(Position.y)로 잰다. 숫자는 MovementSettings 시작 값 기준이다
     public class PlayerMovementJumpTests
     {
@@ -27,14 +27,14 @@ namespace Game.Tests.EditMode
         [TearDown]
         public void DestroySettings() => Object.DestroyImmediate(_settings);
 
-        [Test] // 설계 두뇌 테스트 7
+        [Test] // 설계 PlayerMovement 테스트 7
         public void HoldingJump_PeaksAtFiveTiles()
         {
             FakeBody.Step(_movement, _body, PressJump);
             Assert.That(MeasurePeak(_movement, _body, HoldJump), Is.EqualTo(5f).Within(0.05f));
         }
 
-        [Test] // 설계 두뇌 테스트 8
+        [Test] // 설계 PlayerMovement 테스트 8
         public void HoldingJumpForOneStep_PeaksBelowTwoTiles()
         {
             FakeBody.Step(_movement, _body, PressJump);
@@ -42,7 +42,7 @@ namespace Game.Tests.EditMode
             Assert.That(MeasurePeak(_movement, _body, default), Is.GreaterThan(1f).And.LessThan(2f));
         }
 
-        [Test] // 설계 두뇌 테스트 9(경계 앞뒤 스텝에서 확인)
+        [Test] // 설계 PlayerMovement 테스트 9(경계 앞뒤 스텝에서 확인)
         public void CoyoteTime_AllowsJump0_08sAfterWalkingOff()
         {
             var (movement, body) = WalkOffEdge();
@@ -51,7 +51,7 @@ namespace Game.Tests.EditMode
             Assert.That(movement.Velocity.y, Is.GreaterThan(20f));
         }
 
-        [Test] // 설계 두뇌 테스트 9(경계 앞뒤 스텝에서 확인)
+        [Test] // 설계 PlayerMovement 테스트 9(경계 앞뒤 스텝에서 확인)
         public void CoyoteTime_RejectsJump0_12sAfterWalkingOff()
         {
             var (movement, body) = WalkOffEdge();
@@ -60,14 +60,14 @@ namespace Game.Tests.EditMode
             Assert.That(movement.Velocity.y, Is.LessThan(0f));
         }
 
-        [Test] // 설계 두뇌 테스트 10(경계 앞뒤 스텝에서 확인)
+        [Test] // 설계 PlayerMovement 테스트 10(경계 앞뒤 스텝에서 확인)
         public void JumpBuffer_JumpsOnLandingIfPressed0_08sBefore()
         {
             var (movement, _) = FallAndPressJump(stepsBeforeLanding: 4, HoldJump);
             Assert.That(movement.Velocity.y, Is.GreaterThan(20f));
         }
 
-        [Test] // 설계 두뇌 테스트 10(경계 앞뒤 스텝에서 확인)
+        [Test] // 설계 PlayerMovement 테스트 10(경계 앞뒤 스텝에서 확인)
         public void JumpBuffer_IgnoresPress0_12sBefore()
         {
             var (movement, _) = FallAndPressJump(stepsBeforeLanding: 6, HoldJump);
@@ -90,7 +90,7 @@ namespace Game.Tests.EditMode
             Assert.That(MeasurePeak(movement, body, HoldJump), Is.GreaterThan(1f).And.LessThan(2f));
         }
 
-        [Test] // 설계 두뇌 테스트 15의 천장 부분
+        [Test] // 설계 PlayerMovement 테스트 15의 천장 부분
         public void HitCeiling_ZeroesUpwardSpeed()
         {
             FakeBody.Step(_movement, _body, PressJump);
@@ -128,7 +128,7 @@ namespace Game.Tests.EditMode
             Assert.That(movement.State, Is.EqualTo(MovementState.Grounded));
         }
 
-        // 두뇌는 공중 상태로 시작하므로, 빈 입력으로 한 스텝 떨어뜨려 땅에 세운다
+        // PlayerMovement는 공중 상태로 시작하므로, 빈 입력으로 한 스텝 떨어뜨려 땅에 세운다
         (PlayerMovement, FakeBody) CreateGroundedMovement(FakeBody body)
         {
             var movement = new PlayerMovement(_settings);
