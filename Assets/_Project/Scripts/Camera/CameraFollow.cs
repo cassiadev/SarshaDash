@@ -54,7 +54,18 @@ namespace Game
             }
         }
 
-        void Start() => SnapToTarget();
+        // 맵 경계가 자기 연결 검사(Awake)에서 꺼졌으면 같이 멈춘다. 계속 쓰면 빈 경계에 맞춰 카메라가 (0, 0)에 붙는다.
+        // 다른 오브젝트의 Awake 순서는 정해져 있지 않아 모든 Awake가 끝난 Start에서 본다
+        void Start()
+        {
+            if (!_levelBounds.enabled)
+            {
+                Debug.LogError($"{name}: LevelBounds가 꺼져 있어 CameraFollow도 멈춥니다.", this);
+                enabled = false;
+                return;
+            }
+            SnapToTarget();
+        }
 
         // 첫 프레임과 부활한 순간에는 따라가지 않고 바로 옮겨 온다. 천천히 오면 조작할 수 있는 캐릭터가 화면 밖에 남는다
         void SnapToTarget()

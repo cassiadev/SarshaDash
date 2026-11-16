@@ -83,5 +83,36 @@ namespace Game.Tests.PlayMode
             Assert.That(player.Velocity.y, Is.GreaterThan(30f));
             Assert.That(mover.Position.x - HalfWidth, Is.LessThan(1f), "스프링을 다 지나기 전에 튕겨야 한다");
         }
+
+        // 브랜치 전체 리뷰 Minor 4: 착지 직전에 눌렀다 뗀 점프(버퍼)를 안고 스프링에 내려앉아도 처음 튀어 오르는 것이 스프링 발사다.
+        // 착지 스텝에 버퍼 점프가 먼저 시작되지만 같은 스텝에 컨트롤러가 발사로 덮는다(설계 7.5 "바닥이 스프링이면 바로 튕긴다")
+        [UnityTest]
+        public IEnumerator BufferedJumpOntoSpring_LaunchesToSpringHeight()
+        {
+            TestWorld.CreateBox(new Rect(-10, -1, 20, 1));
+            TestWorld.CreateSpring(new Vector2(0, 0.25f), 10f); // 윗면 y 0.5
+            var input = new FakeIntentSource();
+            var player = TestWorld.CreatePlayer(new Vector2(0, 3), input);
+            var mover = player.GetComponent<KinematicMover>();
+            var pressed = false;
+            var firstRise = 0f;
+            var peakFeet = float.MinValue;
+            for (var i = 0; i < 120; i++)
+            {
+                if (!pressed && player.Velocity.y < 0f && mover.Position.y - HalfHeight < 1f)
+                {
+                    input.Next = new PlayerIntent { JumpPressed = true }; // 발이 윗면 0.5칸 위로 내려오면 한 번 누르고 바로 뗀다
+                    pressed = true;
+                }
+                yield return new WaitForFixedUpdate();
+                if (pressed && firstRise == 0f && player.Velocity.y > 0f)
+                {
+                    firstRise = player.Velocity.y;
+                }
+                peakFeet = Mathf.Max(peakFeet, mover.Position.y - HalfHeight);
+            }
+            Assert.That(firstRise, Is.GreaterThan(30f), "처음 튀어 오르는 것이 스프링 발사(약 37)여야 한다. 낮은 점프(약 13)가 먼저 나오면 안 된다");
+            Assert.That(peakFeet - 0.5f, Is.EqualTo(10f).Within(0.1f));
+        }
     }
 }

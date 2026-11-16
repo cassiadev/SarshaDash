@@ -116,6 +116,24 @@ namespace Game.Tests.PlayMode
             Assert.That(mover.Position.x, Is.LessThan(0f));
         }
 
+        // 브랜치 전체 리뷰 Minor 4: 내려찍기로 가파른 면에 떨어져도 매달리지 않고 면을 따라 내려가, 아래 바닥에서 착지 경직이 된다.
+        // 63.4° 면은 끼임 풀기가 우연히 밀어 내려 주므로(위 테스트 설명) 그 도움이 없는 50° 면을 쓴다
+        [UnityTest]
+        public IEnumerator GroundPoundOntoSteepFace_SlidesDownThenLands()
+        {
+            var rise = 2f * Mathf.Tan(50f * Mathf.Deg2Rad);
+            TestWorld.CreateTerrain(new(-20, 0), new(0, 0), new(2, rise), new(10, rise));
+            var player = TestWorld.CreatePlayer(new Vector2(1f, 5f), new FakeIntentSource { Next = new() { DownPressed = true } });
+            var mover = player.GetComponent<KinematicMover>();
+            for (var i = 0; i < 100 && player.State != MovementState.GroundPoundLand; i++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.That(player.State, Is.EqualTo(MovementState.GroundPoundLand));
+            Assert.That(mover.Position.y, Is.EqualTo(0.75f).Within(0.02f));
+            Assert.That(mover.Position.x, Is.LessThan(0f));
+        }
+
         [UnityTest] // 설계 7.4: 땅 붙이기 거리보다 더 떨어지는 곳(낭떠러지)에서는 공중 상태가 된다
         public IEnumerator WalkingOffCliff_BecomesAirborne()
         {

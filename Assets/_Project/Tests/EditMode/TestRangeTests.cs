@@ -134,6 +134,19 @@ namespace Game.Tests.EditMode
             AssertSpring(springs[1], 163.5f, 15f);
         }
 
+        // 브랜치 전체 리뷰 Minor 2: 배치 모드는 물을 사람이 없어서, 손으로 고친 씬을 말없이 덮어쓰지 않고 예외로 멈춘다.
+        // 확인 함수만 부른다. 덮어쓰는 BuildScene을 부르면 고치기 전에는 사용자가 만든 구간이 실제로 지워진다
+        [Test]
+        public void RebuildInBatchMode_RefusesToOverwriteExistingScene()
+        {
+            if (!Application.isBatchMode)
+            {
+                Assert.Ignore("배치 모드에서만 확인한다. 에디터에서는 확인 창이 뜬다");
+            }
+            Assert.That(System.IO.File.Exists(TestRangeBuilder.ScenePath), Is.True);
+            Assert.Throws<System.InvalidOperationException>(() => TestRangeBuilder.ConfirmSceneRebuild());
+        }
+
         static void AssertSpring(Spring spring, float x, float launchHeight)
         {
             Assert.That(spring.transform.position.x, Is.EqualTo(x).Within(0.001f));

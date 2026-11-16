@@ -92,5 +92,18 @@ namespace Game.Tests.PlayMode
             body.SetActive(true);
             Assert.That(controller.enabled, Is.False);
         }
+
+        // 브랜치 전체 리뷰 Minor 1: 몸이 꺼져 있으면(Ground Mask가 비어 Awake에서 스스로 꺼진 경우) 컨트롤러도 멈춘다.
+        // 계속 움직이면 검사 대상이 없는 몸이 바닥을 뚫고 떨어져 부활을 끝없이 되풀이한다
+        [UnityTest]
+        public IEnumerator DisabledMover_StopsController()
+        {
+            LogAssert.Expect(LogType.Error, new Regex("KinematicMover"));
+            TestWorld.CreateBlocks(new Rect(-10, -1, 20, 1));
+            var player = TestWorld.CreatePlayer(new Vector2(0, 0.75f), new FakeIntentSource());
+            player.GetComponent<KinematicMover>().enabled = false;
+            yield return null; // 모든 Awake가 끝난 뒤의 Start
+            Assert.That(player.enabled, Is.False);
+        }
     }
 }

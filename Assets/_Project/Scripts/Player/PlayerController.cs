@@ -65,6 +65,18 @@ namespace Game
             _visual = transform.Find("Visual");
         }
 
+        // 몸이나 맵 경계가 자기 연결 검사(Awake)에서 꺼졌으면 같이 멈춘다. 계속 쓰면 검사 대상이 없는 몸이 바닥을 뚫거나
+        // 빈 경계 때문에 부활 기준이 틀어진다. 다른 오브젝트의 Awake 순서는 정해져 있지 않아 모든 Awake가 끝난 Start에서 본다
+        void Start()
+        {
+            var disabled = !_mover.enabled ? "KinematicMover" : !_levelBounds.enabled ? "LevelBounds" : null;
+            if (disabled != null)
+            {
+                Debug.LogError($"{name}: {disabled}가 꺼져 있어 PlayerController도 멈춥니다.", this);
+                enabled = false;
+            }
+        }
+
         void FixedUpdate()
         {
             // Inspector에서 바꾼 경사 한계를 플레이 중에도 바로 쓰도록 매 스텝 맞춘다

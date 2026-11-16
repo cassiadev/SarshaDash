@@ -116,6 +116,17 @@ namespace Game.Tests.EditMode
             Assert.That(_movement.Velocity.y, Is.LessThan(afterJump));
         }
 
+        // 브랜치 전체 리뷰 Minor 4: 코요테 타임에는 공중 상태라 "공중에서 아래를 새로 누름"(설계 7.6)과 "코요테 타임 안의 점프"(설계 7.3)가
+        // 같은 스텝에 함께 맞는다. 내려찍기를 먼저 본다: 공중 정지가 시작되고 점프는 나가지 않는다
+        [Test]
+        public void DownAndJumpInCoyoteTime_StartsGroundPound()
+        {
+            var (movement, body) = WalkOffEdge();
+            FakeBody.Step(movement, body, new PlayerIntent { DownPressed = true, JumpPressed = true, JumpHeld = true });
+            Assert.That(movement.State, Is.EqualTo(MovementState.GroundPoundHover));
+            Assert.That(movement.Velocity, Is.EqualTo(Vector2.zero));
+        }
+
         [Test] // 설계 7.9: 맵 밖으로 떨어지며 누른 점프가 시작 지점에 내려설 때 튀어나오지 않는다
         public void ResetToAirborne_ForgetsBufferedJump()
         {

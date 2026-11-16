@@ -36,11 +36,17 @@ namespace Game.EditorTools
             }
         }
 
-        // 열린 씬의 저장하지 않은 변경과 손으로 고친 TestRange를 잃지 않게 먼저 묻는다. 배치 모드에서는 묻지 않는다
-        static bool ConfirmSceneRebuild()
+        // 열린 씬의 저장하지 않은 변경과 손으로 고친 TestRange를 잃지 않게 먼저 묻는다.
+        // 배치 모드는 물을 사람이 없어서 씬이 이미 있으면 예외로 멈춘다. -executeMethod가 종료 코드 1로 끝나 실패가 드러난다
+        public static bool ConfirmSceneRebuild()
         {
             if (Application.isBatchMode)
             {
+                if (File.Exists(ScenePath))
+                {
+                    throw new System.InvalidOperationException(
+                        $"{ScenePath}가 이미 있어 배치 모드에서는 새로 만들지 않습니다. 손으로 만든 구간이 지워지기 때문입니다. 정말 새로 만들려면 에디터 메뉴에서 실행하세요.");
+                }
                 return true;
             }
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
@@ -96,55 +102,55 @@ namespace Game.EditorTools
         // 직사각형은 Block 하나를 늘려 놓고, 경사는 1칸짜리 쐐기를 놓은 뒤 그 아래를 바닥까지 채운다
         static void PlaceLayout(Transform ground)
         {
-            void Rect(float xMin, float xMax, float yMin, float yMax) => PlaceRect(ground, xMin, xMax, yMin, yMax);
-            void Wedge(string shape, int x, int y) => PlacePiece(ground, shape, new Vector3(x + 0.5f, y + 0.5f, 0f));
-            void Slope(string shape, int x, int layer)
+            void AddRect(float xMin, float xMax, float yMin, float yMax) => PlaceRect(ground, xMin, xMax, yMin, yMax);
+            void AddWedge(string shape, int x, int y) => PlacePiece(ground, shape, new Vector3(x + 0.5f, y + 0.5f, 0f));
+            void AddSlope(string shape, int x, int layer)
             {
-                Wedge(shape, x, layer);
+                AddWedge(shape, x, layer);
                 if (layer > 0)
                 {
-                    Rect(x, x + 1, 0, layer);
+                    AddRect(x, x + 1, 0, layer);
                 }
             }
 
             // 맵 끝 벽 기둥과 바닥. 구간 3의 구덩이(x 97~102)는 바닥을 비운다
-            Rect(-1, 0, -3, 23);
-            Rect(235, 236, -3, 23);
-            Rect(0, 97, -3, 0);
-            Rect(103, 235, -3, 0);
+            AddRect(-1, 0, -3, 23);
+            AddRect(235, 236, -3, 23);
+            AddRect(0, 97, -3, 0);
+            AddRect(103, 235, -3, 0);
             // 구간 3 점프: 높이 1·2 발판, 높이 4 벽, 높이 2 발판과 바로 옆 높이 6 벽
-            Rect(72, 75, 0, 1);
-            Rect(77, 80, 0, 2);
-            Rect(83, 85, 0, 4);
-            Rect(89, 91, 0, 2);
-            Rect(91, 93, 0, 6);
+            AddRect(72, 75, 0, 1);
+            AddRect(77, 80, 0, 2);
+            AddRect(83, 85, 0, 4);
+            AddRect(89, 91, 0, 2);
+            AddRect(91, 93, 0, 6);
             // 구간 4 경사 언덕: 45° 오르막, 높이 4 평지, 완만한 내리막, 평지, 완만한 오르막, 45° 내리막, 가파른 면과 기둥
             for (var i = 0; i < 4; i++)
             {
-                Slope("Slope45_R", 112 + i, i);
+                AddSlope("Slope45_R", 112 + i, i);
             }
-            Rect(116, 120, 0, 4);
+            AddRect(116, 120, 0, 4);
             for (var i = 0; i < 8; i++) // 완만한 경사는 두 칸에 한 칸씩 높이가 바뀐다
             {
-                Slope(i % 2 == 0 ? "GentleHigh_L" : "GentleLow_L", 120 + i, 3 - i / 2);
+                AddSlope(i % 2 == 0 ? "GentleHigh_L" : "GentleLow_L", 120 + i, 3 - i / 2);
             }
             for (var i = 0; i < 8; i++)
             {
-                Slope(i % 2 == 0 ? "GentleLow_R" : "GentleHigh_R", 131 + i, i / 2);
+                AddSlope(i % 2 == 0 ? "GentleLow_R" : "GentleHigh_R", 131 + i, i / 2);
             }
             for (var i = 0; i < 4; i++)
             {
-                Slope("Slope45_L", 139 + i, 3 - i);
+                AddSlope("Slope45_L", 139 + i, 3 - i);
             }
-            Wedge("SteepLow_R", 146, 0);
-            Wedge("SteepHigh_R", 146, 1);
-            Rect(147, 148, 0, 2);
+            AddWedge("SteepLow_R", 146, 0);
+            AddWedge("SteepHigh_R", 146, 1);
+            AddRect(147, 148, 0, 2);
             // 구간 5 스프링 선반. 스프링은 Ground에 합치지 않고 WriteScene에서 따로 놓는다
-            Rect(155, 161, 0, 9);
-            Rect(165, 175, 0, 14);
+            AddRect(155, 161, 0, 9);
+            AddRect(165, 175, 0, 14);
             // 구간 7 낮은 통로의 천장, 구간 8 사격 벽
-            Rect(190, 205, 3, 7);
-            Rect(225, 227, 0, 3);
+            AddRect(190, 205, 3, 7);
+            AddRect(225, 227, 0, 3);
         }
 
         static void PlaceRect(Transform ground, float xMin, float xMax, float yMin, float yMax)
