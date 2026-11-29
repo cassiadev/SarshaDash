@@ -149,7 +149,7 @@
 │  ├─ Scenes/             TestRange
 │  ├─ Art/Placeholder/    임시 재질과 쐐기 메시
 │  └─ Tests/
-│     ├─ EditMode/        두뇌 테스트 (어셈블리: Game.Tests.EditMode)
+│     ├─ EditMode/        PlayerMovement 테스트 (어셈블리: Game.Tests.EditMode)
 │     └─ PlayMode/        몸 테스트 (어셈블리: Game.Tests.PlayMode)
 └─ docs/superpowers/
    ├─ specs/              설계 문서
@@ -164,7 +164,7 @@
 | `IPlayerIntentSource` | 인터페이스 | `PlayerIntent ConsumeIntent()` 하나만 있다. 테스트에서 가짜 입력으로 바꿔 끼우기 위한 자리 | 없음 |
 | `PlayerInputReader` | MonoBehaviour | Input System에서 입력을 읽는다. Update에서 누른 순간을 모아 두었다가 `ConsumeIntent()` 때 한 번에 넘기고 비운다 | Input System |
 | `MovementSettings` | ScriptableObject | 움직임 숫자 모음(7.1). 실행 중에도 Inspector에서 바꿀 수 있다 | 없음 |
-| `PlayerMovement` | 일반 C# 클래스 | **두뇌.** 상태와 속도를 계산한다(아래 6.3) | MovementSettings |
+| `PlayerMovement` | 일반 C# 클래스 | 상태와 속도를 계산한다(아래 6.3) | MovementSettings |
 | `KinematicMover` | MonoBehaviour | **몸.** `Move(delta, stickToGround)`로 실제로 움직이고 `MoveResult`를 돌려준다. `Teleport(position)`. 적도 재사용할 수 있게 플레이어에 대해서는 모른다 | Rigidbody2D, BoxCollider2D |
 | `MoveResult` | 구조체 | `IsGrounded`, `GroundNormal`, `GroundAngle`, `GroundCollider`, `HitWallLeft`, `HitWallRight`, `HitCeiling` | 없음 |
 | `PlayerController` | MonoBehaviour | 위의 것들을 연결한다(6.4). 카메라용으로 `Velocity`, `IsGrounded`, `Facing`을 보여준다. 테스트용 `SetIntentSource(source)` | 위 전부, PlayerShooter, LevelBounds, 시작 지점 Transform |
@@ -174,7 +174,7 @@
 | `CameraFollow` | MonoBehaviour | 앞보기, 공중 세로 여유 범위, 맵 경계 제한, 시야각에 맞춘 카메라 거리(7.8) | PlayerController, LevelBounds |
 | `LevelBounds` | MonoBehaviour | 맵의 가로·세로 경계. `Ground`의 합쳐진 충돌 모양 크기로 자동 계산한다 | CompositeCollider2D |
 
-### 6.3 두뇌(`PlayerMovement`)의 모양
+### 6.3 `PlayerMovement`의 모양
 
 - 상태(`MovementState`): `Grounded`, `Airborne`, `GroundPoundHover`, `GroundPoundFall`, `GroundPoundLand`
 - 메서드
@@ -339,7 +339,8 @@
   - 이동이 끝나면 `Rigidbody2D.MovePosition(Position)`으로 반영한다.
   - `MovePosition`은 다음 물리 계산 때 반영된다. 그래서 같은 스텝 안에서 `Rigidbody2D.position`을 기준으로 다시 검사하면 안 된다.
 - 검사 대상은 `Ground` 레이어뿐이다.
-- 피부 두께(skin) 0.01칸: 상자를 skin만큼 작게 해서 검사하고, 부딪힌 곳에서 skin만큼 앞에 멈춘다. 면에 딱 붙은 상태에서 검사가 꼬이는 걸 막는다.
+- 피부 두께(skin) 0.03칸: 상자를 skin만큼 작게 해서 검사하고, 부딪힌 곳에서 skin만큼 앞에 멈춘다. 면에 딱 붙은 상태에서 검사가 꼬이는 걸 막는다.
+  - 처음에는 0.01로 정했지만 Task 2에서 0.03으로 바꿨다(2026-11-04). Unity 2D 물리는 모양 둘레에 Default Contact Offset(0.01)만큼 여유를 둬서, 겹침 검사(`OverlapBox`, `Collider2D.Distance`)는 0.02 안쪽을 겹친 것으로 보고 `BoxCast`는 0.005까지 다가가면 닿았다고 본다(측정값). skin이 0.02보다 작으면 바닥에 서 있기만 해도 끼었다고 판정된다.
 - `Move(delta, stickToGround)` 순서
   1. **끼임 풀기**: 겹친 `Ground` 충돌체가 있으면 `Collider2D.Distance`로 밀어낼 방향과 거리를 구해 밖으로 옮긴다. 최대 4번 하고, 그래도 겹쳐 있으면 경고 로그를 남긴다.
   2. **가로 이동**
@@ -392,7 +393,7 @@
 
 기능마다 테스트를 먼저 쓰고 실패하는 걸 확인한 다음, 코드를 짜서 통과시킨다.
 
-**두뇌 테스트 (EditMode, `PlayerMovement`)**: 화면 없이, 가짜 부딪힘 결과를 넣어 계산만 확인한다.
+**`PlayerMovement` 테스트 (EditMode)**: 화면 없이, 가짜 부딪힘 결과를 넣어 계산만 확인한다.
 
 시간은 0.02초 스텝 단위로 흐른다. 0.25초(12.5스텝)처럼 스텝으로 나누어떨어지지 않거나, 0.1초처럼 경계에 딱 걸려 소수점 오차로 한 스텝 어긋날 수 있는 시간은 경계 바로 앞뒤 스텝에서 확인한다(9·10번처럼).
 
@@ -427,7 +428,7 @@
 11. 벽에 붙어서 쏘면 총알이 생기지 않는다
 12. 맵 아래로 떨어지면 시작 지점으로 돌아온다
 13. 벽과 겹친 상태로 시작해도 밖으로 밀려난다
-14. 45° 경사에서 대시하다 점프한 스텝의 세로 이동량이 평지와 같다(오르막·내리막). 내리막에서 뛴 점프는 뛴 위치보다 5칸 올라간다(오차 0.05)
+14. 45° 경사에서 대시하다 점프 버튼을 누른 채 뛴 스텝의 세로 이동량이 평지와 같다(오르막·내리막). 내리막에서 뛴 점프는 뛴 위치보다 5칸 올라간다(오차 0.05). 오르막에서 짧게 뛴 점프(뛴 스텝에 버튼이 이미 떨어져 있음)는 예외다. 같은 스텝에 경사에 다시 닿아 경사를 따라 오르므로 첫 스텝에 약 0.48칸 오른다(평지는 약 0.25칸). 대시 속도를 지키려고 그대로 둔다(Task 8 리뷰, 2026-11-05)
 
 ### 11.2 직접 확인 목록 (손맛)
 

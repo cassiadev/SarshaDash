@@ -21,7 +21,7 @@
         "**/*.ico": true,
         "**/*.jpg": true,
         "**/*.jpeg": true,
-        "**/*.png": true,
+        "Assets/**/*.png": true,
         "**/*.psd": true,
         "**/*.tga": true,
         "**/*.tif": true,
